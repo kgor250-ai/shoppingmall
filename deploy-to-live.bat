@@ -5,34 +5,31 @@ echo   Pushing Shopping Mall Updates to GitHub & Live Website
 echo ============================================================
 echo.
 
+set "PATH=%LOCALAPPDATA%\MinGit\cmd;%PATH%"
 cd /d "%~dp0"
 
-echo [1/3] Checking Git status...
-git status
-if %errorlevel% neq 0 (
-    echo.
-    echo [ERROR] Git is not found in PATH or not installed.
-    echo Please commit and push using VS Code Source Control (Ctrl+Shift+G)
-    echo or install Git from https://git-scm.com
-    pause
-    exit /b %errorlevel%
-)
-
-echo.
-echo [2/3] Adding modified and new files...
+echo [1/3] Adding all files to git...
 git add .
 
 echo.
-echo [3/3] Committing updates...
-git commit -m "feat: add cart drawer, checkout flow, search filters, mobile dock, and fix login server error"
+echo [2/3] Checking committed changes...
+git commit -m "feat: add cart, checkout, search filters, mobile dock and fix login error"
 
 echo.
-echo [4/4] Pushing to live GitHub main branch...
+echo [3/3] Pushing updates to GitHub (Live Site)...
+echo.
 git push origin main
 
+if %errorlevel% equ 0 (
+    echo.
+    echo ============================================================
+    echo   SUCCESS! Pushed to GitHub successfully!
+    echo   Vercel is now automatically rebuilding your live site.
+    echo ============================================================
+) else (
+    echo.
+    echo [NOTE] If GitHub asked for login, please sign in.
+)
+
 echo.
-echo ============================================================
-echo   SUCCESS! Pushed to GitHub.
-echo   Vercel will automatically rebuild and update your live site!
-echo ============================================================
 pause
