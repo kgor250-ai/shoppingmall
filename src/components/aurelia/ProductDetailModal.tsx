@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import Image from 'next/image'
 import { Product } from '@/data/types'
 import { allProducts } from '@/data/products'
+import { useCart } from '@/context/CartContext'
 import { ImageWithFallback } from './ImageWithFallback'
 import {
   X,
@@ -18,6 +19,9 @@ import {
   Shield,
   Clock,
   ArrowRight,
+  Plus,
+  Minus,
+  Check,
 } from 'lucide-react'
 
 interface ProductDetailModalProps {
@@ -33,9 +37,11 @@ export function ProductDetailModal({
   onNavigateToMap,
   onSelectStoreByName,
 }: ProductDetailModalProps) {
+  const { addToCart, setIsCartOpen } = useCart()
   const [saved, setSaved] = useState(false)
   const [reserved, setReserved] = useState(false)
   const [selectedQuantity, setSelectedQuantity] = useState(1)
+  const [addedNotice, setAddedNotice] = useState(false)
   const recommendedProducts = React.useMemo(() => {
     if (!product) return []
     const recommendations = allProducts.filter(
@@ -287,27 +293,61 @@ export function ProductDetailModal({
                 )}
               {/* Action Buttons */}
               <div className="pt-4 border-t border-white/10 space-y-3">
-                <div className="flex items-center gap-3">
+                {/* Quantity & Bag Row */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  {/* Quantity Selector */}
+                  <div className="flex items-center justify-between sm:justify-start gap-3 bg-white/[0.04] border border-white/10 rounded-full px-3 py-2">
+                    <span className="text-[10px] font-sans uppercase tracking-widest text-[#e8e2d8]/50 pl-1">
+                      Qty
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedQuantity((q) => Math.max(1, q - 1))}
+                        className="h-6 w-6 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/80 transition-colors"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <span className="w-5 text-center text-xs font-mono font-bold text-[#fbf8f3]">
+                        {selectedQuantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedQuantity((q) => q + 1)}
+                        className="h-6 w-6 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/80 transition-colors"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Add to Bag Button */}
                   <button
-                    onClick={() => setReserved(true)}
-                    className="flex-1 py-3.5 rounded-full bg-gradient-to-r from-[#d4af37] via-[#c5a059] to-[#9a7837] text-[#0a0a0c] text-xs font-sans uppercase tracking-[0.22em] font-bold hover:shadow-[0_0_20px_rgba(197,160,89,0.5)] transition-all flex items-center justify-center gap-2"
+                    type="button"
+                    onClick={() => {
+                      addToCart(product, selectedQuantity)
+                      setAddedNotice(true)
+                      setTimeout(() => setAddedNotice(false), 2500)
+                    }}
+                    className="flex-1 py-3 px-5 rounded-full bg-white/10 hover:bg-white/15 border border-[#c5a059]/40 hover:border-[#c5a059] text-xs font-sans uppercase tracking-[0.2em] font-semibold text-[#fbf8f3] transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    {reserved ? (
+                    {addedNotice ? (
                       <>
-                        <CheckCircle className="h-4 w-4" />
-                        <span>{isEntertainment ? 'Session / Pass Reserved' : 'Reserved in Boutique'}</span>
+                        <Check className="h-4 w-4 text-emerald-400" />
+                        <span className="text-emerald-400">Added to Bag</span>
                       </>
                     ) : (
                       <>
-                        <ShoppingBag className="h-4 w-4" />
-                        <span>{isEntertainment ? 'Book Activity / Admission Pass' : 'Reserve for In-Store Pickup'}</span>
+                        <ShoppingBag className="h-4 w-4 text-[#c5a059]" />
+                        <span>Add to Bag</span>
                       </>
                     )}
                   </button>
 
+                  {/* Wishlist Button */}
                   <button
                     onClick={() => setSaved(!saved)}
-                    className={`p-3.5 rounded-full border text-xs font-sans transition-all ${
+                    className={`p-3 rounded-full border text-xs font-sans transition-all flex items-center justify-center ${
                       saved
                         ? 'border-[#c5a059] bg-[#c5a059]/20 text-[#e6ca85]'
                         : 'border-white/20 bg-white/5 text-[#fbf8f3] hover:border-[#c5a059]'
@@ -317,6 +357,52 @@ export function ProductDetailModal({
                     <Bookmark className={`h-4 w-4 ${saved ? 'fill-[#c5a059]' : ''}`} />
                   </button>
                 </div>
+
+                {/* Instant Checkout & Reserve Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      addToCart(product, selectedQuantity)
+                      setIsCartOpen(true)
+                      onClose()
+                    }}
+                    className="py-3 rounded-full bg-gradient-to-r from-[#d4af37] via-[#c5a059] to-[#9a7837] text-[#0a0a0c] text-xs font-sans uppercase tracking-[0.2em] font-bold hover:shadow-[0_0_20px_rgba(197,160,89,0.5)] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Instant VIP Buy</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setReserved(true)}
+                    className="py-3 rounded-full bg-black/40 hover:bg-black/60 border border-white/15 text-xs font-sans uppercase tracking-[0.16em] text-[#e8e2d8] hover:text-white transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    {reserved ? (
+                      <>
+                        <CheckCircle className="h-3.5 w-3.5 text-emerald-400" />
+                        <span className="text-emerald-400">Reserved in Boutique</span>
+                      </>
+                    ) : (
+                      <span>Reserve in Store</span>
+                    )}
+                  </button>
+                </div>
+
+                {addedNotice && (
+                  <div className="flex items-center justify-between p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-400 font-sans">
+                    <span>Item added to your luxury shopping bag.</span>
+                    <button
+                      onClick={() => {
+                        setIsCartOpen(true)
+                        onClose()
+                      }}
+                      className="underline font-bold text-emerald-300 ml-2"
+                    >
+                      View Bag →
+                    </button>
+                  </div>
+                )}
 
                 {reserved && (
                   <p className="text-center text-[10px] text-emerald-400 font-sans animate-fade-in">

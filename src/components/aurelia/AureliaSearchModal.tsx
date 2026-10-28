@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { searchMallData } from '@/data/index'
 import { Store, Product } from '@/data/types'
+import { useCart } from '@/context/CartContext'
 import { ProductDetailModal } from './ProductDetailModal'
 
 interface AureliaSearchModalProps {
@@ -32,6 +33,7 @@ export function AureliaSearchModal({
   onSelectStore,
   onSelectProduct,
 }: AureliaSearchModalProps) {
+  const { addToCart } = useCart()
   const [query, setQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState<'all' | 'products' | 'stores' | 'dining' | 'cinema' | 'services'>('all')
   const [selectedProductInternal, setSelectedProductInternal] = useState<Product | null>(null)
@@ -182,7 +184,20 @@ export function AureliaSearchModal({
                               </div>
                             </div>
                           </div>
-                          <ArrowRight className="h-4 w-4 text-[#c5a059] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-2" />
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                addToCart(prod, 1)
+                              }}
+                              className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#c5a059] text-[10px] font-sans font-semibold text-[#e6ca85] hover:text-[#0a0a0c] border border-white/10 transition-colors whitespace-nowrap"
+                              title="Add to Shopping Bag"
+                            >
+                              + Bag
+                            </button>
+                            <ArrowRight className="h-4 w-4 text-[#c5a059] opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                          </div>
                         </div>
                       ))}
                     </div>

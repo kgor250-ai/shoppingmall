@@ -18,8 +18,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   await connection()
   const session = await getSession()
 
-  if (!session || session.role !== 'ADMIN') {
-    redirect('/api/auth/logout')
+  if (!session) {
+    redirect('/login?from=/admin')
+  }
+  if (session.role !== 'ADMIN') {
+    redirect('/login?from=/admin&error=access_denied')
   }
 
   return (

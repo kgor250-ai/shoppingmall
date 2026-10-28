@@ -147,29 +147,36 @@ export function getRouteInfo(pathname: string): RouteInfo {
 
   // 1. Admin Routes
   if (clean.startsWith('/admin')) {
+    if (clean === '/admin') {
+      return {
+        title: adminRoutesMap['/admin'].title,
+        subtitle: adminRoutesMap['/admin'].subtitle,
+        breadcrumbs: [{ label: 'Dashboard' }],
+      }
+    }
+
+    // Check direct match
     const matched = adminRoutesMap[clean]
     if (matched) {
       return {
         title: matched.title,
         subtitle: matched.subtitle,
-        breadcrumbs:
-          clean === '/admin'
-            ? [{ label: 'Admin', href: '/admin' }, { label: 'Dashboard' }]
-            : [
-                { label: 'Admin', href: '/admin' },
-                { label: matched.label, href: clean },
-              ],
+        breadcrumbs: [
+          { label: 'Dashboard', href: '/admin' },
+          { label: matched.label },
+        ],
       }
     }
 
-    // Check nested parent routes (e.g. /admin/stores/new or /admin/stores/123)
+    // Check nested parent routes (e.g. /admin/stores/new or /admin/layout-management/add-floor)
     for (const [routeKey, meta] of Object.entries(adminRoutesMap)) {
       if (routeKey !== '/admin' && clean.startsWith(routeKey + '/')) {
         const subPath = clean.slice(routeKey.length + 1)
         let subLabel = subPath
         if (subPath === 'new') subLabel = 'Add New'
         else if (subPath.endsWith('/edit')) subLabel = 'Edit Record'
-        else if (subPath.startsWith('add-')) subLabel = subPath.replace('-', ' ')
+        else if (subPath === 'add-floor') subLabel = 'Add Floor'
+        else if (subPath === 'add-shop') subLabel = 'Add Shop'
         else if (subPath === 'editor') subLabel = '3D Layout Editor'
         else subLabel = 'Details'
 
@@ -177,7 +184,7 @@ export function getRouteInfo(pathname: string): RouteInfo {
           title: `${meta.label} — ${subLabel}`,
           subtitle: meta.subtitle,
           breadcrumbs: [
-            { label: 'Admin', href: '/admin' },
+            { label: 'Dashboard', href: '/admin' },
             { label: meta.label, href: routeKey },
             { label: subLabel },
           ],
@@ -188,33 +195,63 @@ export function getRouteInfo(pathname: string): RouteInfo {
     return {
       title: 'Mall Administration',
       subtitle: 'Administration portal',
-      breadcrumbs: [{ label: 'Admin', href: '/admin' }],
+      breadcrumbs: [{ label: 'Dashboard', href: '/admin' }],
     }
   }
 
   // 2. Store Routes
   if (clean.startsWith('/store')) {
+    if (clean === '/store') {
+      return {
+        title: storeRoutesMap['/store'].title,
+        subtitle: storeRoutesMap['/store'].subtitle,
+        breadcrumbs: [{ label: 'Dashboard' }],
+      }
+    }
+
+    // Specific sub-paths with product parent
+    if (clean === '/store/stock') {
+      return {
+        title: 'Inventory & Stock History',
+        subtitle: 'Restock transactions, adjustments, audits, and physical count logs',
+        breadcrumbs: [
+          { label: 'Dashboard', href: '/store' },
+          { label: 'Products', href: '/store/products' },
+          { label: 'Inventory' },
+        ],
+      }
+    }
+
+    if (clean === '/store/low-stock') {
+      return {
+        title: 'Low Stock Alerts',
+        subtitle: 'Urgent inventory reorder warnings and critical threshold monitors',
+        breadcrumbs: [
+          { label: 'Dashboard', href: '/store' },
+          { label: 'Products', href: '/store/products' },
+          { label: 'Low Stock Alerts' },
+        ],
+      }
+    }
+
     const matched = storeRoutesMap[clean]
     if (matched) {
       return {
         title: matched.title,
         subtitle: matched.subtitle,
-        breadcrumbs:
-          clean === '/store'
-            ? [{ label: 'Store Portal', href: '/store' }, { label: 'Dashboard' }]
-            : [
-                { label: 'Store Portal', href: '/store' },
-                { label: matched.label, href: clean },
-              ],
+        breadcrumbs: [
+          { label: 'Dashboard', href: '/store' },
+          { label: matched.label },
+        ],
       }
     }
 
-    // Check nested parent routes
+    // Check nested parent routes (e.g. /store/products/new)
     for (const [routeKey, meta] of Object.entries(storeRoutesMap)) {
       if (routeKey !== '/store' && clean.startsWith(routeKey + '/')) {
         const subPath = clean.slice(routeKey.length + 1)
         let subLabel = subPath
-        if (subPath === 'new') subLabel = 'Add Item'
+        if (subPath === 'new') subLabel = 'Add New'
         else if (subPath.endsWith('/edit')) subLabel = 'Edit'
         else subLabel = 'Details'
 
@@ -222,7 +259,7 @@ export function getRouteInfo(pathname: string): RouteInfo {
           title: `${meta.label} — ${subLabel}`,
           subtitle: meta.subtitle,
           breadcrumbs: [
-            { label: 'Store Portal', href: '/store' },
+            { label: 'Dashboard', href: '/store' },
             { label: meta.label, href: routeKey },
             { label: subLabel },
           ],
@@ -233,11 +270,20 @@ export function getRouteInfo(pathname: string): RouteInfo {
     return {
       title: 'Store Portal',
       subtitle: 'Store owner workspace',
-      breadcrumbs: [{ label: 'Store Portal', href: '/store' }],
+      breadcrumbs: [{ label: 'Dashboard', href: '/store' }],
     }
   }
 
-  // 3. Fallback / Public
+  // 3. Login
+  if (clean === '/login') {
+    return {
+      title: 'Sign In',
+      subtitle: 'Access Mall Management System',
+      breadcrumbs: [{ label: 'Home', href: '/' }, { label: 'Sign In' }],
+    }
+  }
+
+  // 4. Fallback / Public
   return {
     title: 'Aurelia Luxury Shopping Mall',
     subtitle: 'World-class retail and fine dining destination',

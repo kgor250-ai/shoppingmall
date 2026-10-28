@@ -1,6 +1,7 @@
 'use server'
 
 import prisma from '@/lib/prisma'
+import { getSession } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import { Store3DData } from '@/data/mall3dData'
 
@@ -38,6 +39,9 @@ export async function getMall3DData() {
 }
 
 export async function addFloor(formData: FormData) {
+  const session = await getSession()
+  if (!session || session.role !== 'ADMIN') return { error: 'Unauthorized: Admin role required' }
+
   const code = formData.get('code') as string
   const name = formData.get('name') as string
   const numberStr = formData.get('number') as string
@@ -85,6 +89,9 @@ export async function addFloor(formData: FormData) {
 }
 
 export async function deleteFloor(id: string) {
+  const session = await getSession()
+  if (!session || session.role !== 'ADMIN') return { error: 'Unauthorized: Admin role required' }
+
   try {
     const floor = await prisma.floor.findUnique({
       where: { id },
@@ -106,6 +113,9 @@ export async function deleteFloor(id: string) {
 }
 
 export async function addShopToLayout(formData: FormData) {
+  const session = await getSession()
+  if (!session || session.role !== 'ADMIN') return { error: 'Unauthorized: Admin role required' }
+
   const name = formData.get('name') as string
   const storeNumber = formData.get('storeNumber') as string
   const floorId = formData.get('floorId') as string
@@ -160,6 +170,9 @@ export async function addShopToLayout(formData: FormData) {
 }
 
 export async function deleteShop(id: string) {
+  const session = await getSession()
+  if (!session || session.role !== 'ADMIN') return { error: 'Unauthorized: Admin role required' }
+
   try {
     await prisma.store.delete({ where: { id } })
     revalidatePath('/admin/layout-management')

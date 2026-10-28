@@ -6,8 +6,11 @@ export async function proxy(request: NextRequest) {
   const sessionCookie = request.cookies.get('session')?.value
   const { pathname } = request.nextUrl
 
+  // Handle /login access
   if (pathname === '/login') {
-    if (sessionCookie) {
+    // If user arrived due to access denied or session expired, don't auto-redirect away
+    const hasError = request.nextUrl.searchParams.has('error')
+    if (sessionCookie && !hasError) {
       try {
         const payload = await decrypt(sessionCookie)
         if (payload?.role === 'ADMIN') {
@@ -34,10 +37,11 @@ export async function proxy(request: NextRequest) {
       if (payload?.role !== 'ADMIN') {
         const loginUrl = new URL('/login', request.url)
         loginUrl.searchParams.set('from', pathname)
+        loginUrl.searchParams.set('error', 'access_denied')
         return NextResponse.redirect(loginUrl)
       }
     } catch {
-      const response = NextResponse.redirect(new URL('/login', request.url))
+      const response = NextResponse.redirect(new URL('/login?error=session_expired', request.url))
       response.cookies.delete('session')
       return response
     }
@@ -52,13 +56,14 @@ export async function proxy(request: NextRequest) {
     }
     try {
       const payload = await decrypt(sessionCookie)
-      if (payload?.role !== 'STORE_OWNER') {
+      if (payload?.role !== 'STORE_OWNER' || !payload?.storeId) {
         const loginUrl = new URL('/login', request.url)
         loginUrl.searchParams.set('from', pathname)
+        loginUrl.searchParams.set('error', 'access_denied')
         return NextResponse.redirect(loginUrl)
       }
     } catch {
-      const response = NextResponse.redirect(new URL('/login', request.url))
+      const response = NextResponse.redirect(new URL('/login?error=session_expired', request.url))
       response.cookies.delete('session')
       return response
     }

@@ -14,9 +14,9 @@ export function DashboardHeaderTitle({
   const routeInfo = getRouteInfo(pathname)
 
   return (
-    <div className="flex items-center gap-2 min-w-0">
-      <nav aria-label="Breadcrumb" className="flex items-center text-xs md:text-sm font-medium">
-        <ol className="flex items-center space-x-1 md:space-x-1.5 text-slate-500">
+    <div className="flex flex-col min-w-0 py-0.5">
+      <nav aria-label="Breadcrumb" className="flex items-center text-xs font-medium">
+        <ol className="flex items-center space-x-1 text-slate-500">
           {routeInfo.breadcrumbs.map((crumb, idx) => {
             const isLast = idx === routeInfo.breadcrumbs.length - 1
 
@@ -27,7 +27,7 @@ export function DashboardHeaderTitle({
                 )}
                 {isLast || !crumb.href ? (
                   <span
-                    className="font-semibold text-slate-800 truncate max-w-[150px] md:max-w-[240px]"
+                    className="font-semibold text-slate-800 truncate max-w-[140px] md:max-w-[220px]"
                     aria-current="page"
                   >
                     {crumb.label}
@@ -45,6 +45,9 @@ export function DashboardHeaderTitle({
           })}
         </ol>
       </nav>
+      <h1 className="text-xs md:text-sm font-bold text-slate-900 truncate leading-tight hidden sm:block">
+        {routeInfo.title}
+      </h1>
     </div>
   )
 }

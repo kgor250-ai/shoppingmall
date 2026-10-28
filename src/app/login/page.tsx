@@ -7,16 +7,27 @@ import { loginAction } from '@/actions/auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Building2, ShieldCheck, Store, Loader2, ArrowLeft, AlertCircle } from 'lucide-react'
+import { Building2, ShieldCheck, Store, Loader2, ArrowLeft, AlertCircle, User } from 'lucide-react'
 
 function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, undefined)
   const formRef = useRef<HTMLFormElement>(null)
   const searchParams = useSearchParams()
   const fromParam = searchParams.get('from') || ''
+  const errorParam = searchParams.get('error') || ''
   const [clientError, setClientError] = useState<string | null>(null)
   const [emailValue, setEmailValue] = useState('')
   const [passwordValue, setPasswordValue] = useState('')
+
+  const getUrlError = () => {
+    if (errorParam === 'access_denied' || errorParam === 'unauthorized') {
+      return 'Access Denied: You do not have permission to access that protected area. Please sign in with an authorized account.'
+    }
+    if (errorParam === 'session_expired') {
+      return 'Your session has expired. Please sign in again.'
+    }
+    return null
+  }
 
   const handleQuickLogin = (email: string, pass: string) => {
     if (pending) return
@@ -65,7 +76,7 @@ function LoginForm() {
     setClientError(null)
   }
 
-  const activeError = clientError || state?.error
+  const activeError = clientError || state?.error || getUrlError()
 
   return (
     <div className="relative w-full max-w-md">
@@ -179,32 +190,45 @@ function LoginForm() {
               <span className="text-xs text-slate-500 font-medium">Quick Access</span>
               <div className="flex-1 h-px bg-white/10" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => handleQuickLogin('admin1@gmail.com', 'admin123')}
-                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border border-blue-500/30 bg-blue-500/10 text-blue-300 text-sm font-medium hover:bg-blue-500/20 hover:border-blue-500/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex flex-col items-center justify-center gap-1.5 p-2 rounded-lg border border-blue-500/30 bg-blue-500/10 text-blue-300 text-xs font-medium hover:bg-blue-500/20 hover:border-blue-500/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {pending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <ShieldCheck className="h-4 w-4" />
+                  <ShieldCheck className="h-3.5 w-3.5" />
                 )}
-                Login as Admin
+                <span>Admin</span>
               </button>
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => handleQuickLogin('owner1@gmail.com', 'owner123')}
-                className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-sm font-medium hover:bg-emerald-500/20 hover:border-emerald-500/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex flex-col items-center justify-center gap-1.5 p-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-medium hover:bg-emerald-500/20 hover:border-emerald-500/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {pending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Store className="h-4 w-4" />
+                  <Store className="h-3.5 w-3.5" />
                 )}
-                Login as Owner
+                <span>Store Owner</span>
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => handleQuickLogin('customer1@gmail.com', 'customer123')}
+                className="flex flex-col items-center justify-center gap-1.5 p-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs font-medium hover:bg-amber-500/20 hover:border-amber-500/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {pending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <User className="h-3.5 w-3.5" />
+                )}
+                <span>Customer</span>
               </button>
             </div>
           </div>

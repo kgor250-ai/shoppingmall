@@ -19,8 +19,11 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   await connection()
   const session = await getSession()
 
-  if (!session || session.role !== 'STORE_OWNER' || !session.storeId) {
-    redirect('/api/auth/logout')
+  if (!session) {
+    redirect('/login?from=/store')
+  }
+  if (session.role !== 'STORE_OWNER' || !session.storeId) {
+    redirect('/login?from=/store&error=access_denied')
   }
 
   const store = await prisma.store.findUnique({
@@ -28,7 +31,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   })
 
   if (!store) {
-    redirect('/api/auth/logout')
+    redirect('/login?from=/store&error=access_denied')
   }
 
   return (

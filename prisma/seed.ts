@@ -37,7 +37,21 @@ async function main() {
         phone: '9123456101'
       }
     })
-    console.log('Safely updated admin1@gmail.com and owner1@gmail.com. Exiting seed.')
+
+    const customerPassword = await bcrypt.hash('customer123', 10)
+    await prisma.user.upsert({
+      where: { email: 'customer1@gmail.com' },
+      update: { passwordHash: customerPassword, role: 'CUSTOMER', status: 'ACTIVE' },
+      create: {
+        name: 'Pooja Sharma',
+        email: 'customer1@gmail.com',
+        passwordHash: customerPassword,
+        role: 'CUSTOMER',
+        status: 'ACTIVE',
+        phone: '9988776601'
+      }
+    })
+    console.log('Safely updated admin1@gmail.com, owner1@gmail.com, and customer1@gmail.com. Exiting seed.')
     return
   }
 

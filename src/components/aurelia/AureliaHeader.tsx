@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { AureliaMonogram } from './AureliaMonogram'
-import { Search, MapPin, Sparkles, Shield, Compass } from 'lucide-react'
+import { Search, MapPin, Sparkles, Shield, Compass, ShoppingBag } from 'lucide-react'
+import { useCart } from '@/context/CartContext'
 
 interface AureliaHeaderProps {
   onOpenConcierge: () => void
@@ -12,10 +13,26 @@ interface AureliaHeaderProps {
   currentSection?: string
 }
 
+const sectionTitles: Record<string, { label: string; parent?: string }> = {
+  hero: { label: 'Grand Atrium' },
+  personalized: { label: 'Discover', parent: 'Home' },
+  stores: { label: 'Stores', parent: 'Home' },
+  products: { label: 'Products', parent: 'Home' },
+  categories: { label: 'Categories', parent: 'Home' },
+  dining: { label: 'Dining', parent: 'Home' },
+  experiences: { label: 'Experiences', parent: 'Home' },
+  offers: { label: 'Offers', parent: 'Home' },
+  map: { label: 'Mall Map', parent: 'Home' },
+  parking: { label: 'Smart Parking', parent: 'Home' },
+  vip: { label: 'VIP Inner Circle', parent: 'Home' },
+}
+
 const sectionLocations: Record<string, string> = {
   hero: 'Level 1 · Grand Atrium',
   personalized: 'Level 1 · Concierge Grand Lobby',
   stores: 'Level 1 & 2 · The Collection',
+  products: 'Level 1 & 2 · Curated Merchandising',
+  categories: 'All Levels · Department Directory',
   dining: 'Level 3 · Promenade Dining',
   experiences: 'Level 4 · Entertainment & IMAX',
   offers: 'VIP Lounge · Exclusive Privileges',
@@ -30,6 +47,7 @@ export function AureliaHeader({
   onOpenSearch,
   currentSection: propSection,
 }: AureliaHeaderProps) {
+  const { totalCount, setIsCartOpen } = useCart()
   const [scrolled, setScrolled] = useState(false)
   const [internalSection, setInternalSection] = useState('hero')
 
@@ -46,6 +64,8 @@ export function AureliaHeader({
       'hero',
       'personalized',
       'stores',
+      'products',
+      'categories',
       'map',
       'dining',
       'offers',
@@ -83,13 +103,14 @@ export function AureliaHeader({
   }, [])
 
   const navLinks = [
-    { id: 'personalized', label: 'Discover', href: '#personalized' },
+    { id: 'hero', label: 'Home', href: '#hero' },
     { id: 'stores', label: 'Stores', href: '#stores' },
+    { id: 'products', label: 'Products', href: '#products' },
+    { id: 'categories', label: 'Categories', href: '#categories' },
+    { id: 'offers', label: 'Offers', href: '#offers' },
+    { id: 'map', label: 'Mall Map', href: '#map', isMap: true },
     { id: 'dining', label: 'Dining', href: '#dining' },
     { id: 'experiences', label: 'Experiences', href: '#experiences' },
-    { id: 'offers', label: 'Offers', href: '#offers' },
-    { id: 'map', label: '3D Map', href: '#map', isMap: true },
-    { id: 'parking', label: 'Parking', href: '#parking' },
   ]
 
   const activeLocation = sectionLocations[activeSection] || 'Level 1 · Grand Atrium'
@@ -116,17 +137,19 @@ export function AureliaHeader({
         {/* Center: Luxury Editorial Navigation with Route-Aware Active States */}
         <nav
           aria-label="Main shopping mall navigation"
-          className="hidden lg:flex items-center gap-8 text-[12px] uppercase font-sans tracking-[0.24em] font-medium"
+          className="hidden lg:flex items-center gap-5 xl:gap-7 text-[11px] xl:text-[12px] uppercase font-sans tracking-[0.18em] xl:tracking-[0.22em] font-medium"
         >
           {navLinks.map((link) => {
-            const isActive = activeSection === link.id
+            const isActive =
+              activeSection === link.id ||
+              (link.id === 'hero' && (!activeSection || activeSection === 'hero'))
 
             return (
               <a
                 key={link.id}
                 href={link.href}
                 onClick={() => setInternalSection(link.id)}
-                aria-current={isActive ? 'location' : undefined}
+                aria-current={isActive ? 'page' : undefined}
                 className={`relative py-1 transition-all duration-300 flex items-center gap-1.5 ${
                   isActive
                     ? 'text-[#c5a059] font-semibold drop-shadow-[0_0_8px_rgba(197,160,89,0.4)]'
@@ -155,7 +178,7 @@ export function AureliaHeader({
         </nav>
 
         {/* Right: Actions, Profile & Concierge Trigger */}
-        <div className="flex items-center gap-3 md:gap-5">
+        <div className="flex items-center gap-2.5 sm:gap-3 md:gap-4">
           {/* Search Trigger */}
           <button
             onClick={onOpenSearch}
@@ -166,15 +189,38 @@ export function AureliaHeader({
             <Search className="h-4 w-4 stroke-[1.5]" />
           </button>
 
-          {/* Dynamic Location Indicator */}
+          {/* Shopping Bag / Cart Trigger with Live Counter Badge */}
+          <button
+            onClick={() => setIsCartOpen(true)}
+            className="relative p-2 text-[#e8e2d8]/80 hover:text-[#c5a059] hover:bg-white/5 rounded-full transition-all duration-300 cursor-pointer"
+            aria-label={`View Shopping Bag (${totalCount} items)`}
+            title="Luxury Shopping Bag"
+          >
+            <ShoppingBag className="h-4 w-4 stroke-[1.5]" />
+            {totalCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 h-4 min-w-[16px] px-1 rounded-full bg-gradient-to-r from-[#d4af37] to-[#c5a059] text-[9px] font-sans font-bold text-[#0a0a0c] flex items-center justify-center shadow-[0_0_8px_rgba(197,160,89,0.8)] animate-pulse">
+                {totalCount}
+              </span>
+            )}
+          </button>
+
+          {/* Dynamic Current Page & Location Indicator */}
           <a
             href="#map"
             onClick={() => setInternalSection('map')}
-            className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/10 bg-white/5 text-[11px] font-sans tracking-wider text-[#e8e2d8]/85 hover:border-[#c5a059]/40 hover:text-[#c5a059] transition-all duration-300"
-            title="Click to view on 3D Mall Map"
+            className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#c5a059]/30 bg-white/5 text-[11px] font-sans tracking-wider text-[#e8e2d8]/85 hover:border-[#c5a059]/60 hover:text-[#c5a059] transition-all duration-300"
+            title="Current location · Click to view on 3D Mall Map"
           >
-            <MapPin className="h-3 w-3 text-[#c5a059] animate-pulse" />
-            <span className="font-medium text-[#fbf8f3]">{activeLocation}</span>
+            <MapPin className="h-3 w-3 text-[#c5a059] animate-pulse flex-shrink-0" />
+            <nav aria-label="Current location breadcrumb" className="flex items-center gap-1">
+              <span className="text-[#c5a059] font-medium">
+                {sectionTitles[activeSection]?.parent
+                  ? `${sectionTitles[activeSection].parent} → ${sectionTitles[activeSection].label}`
+                  : 'Home'}
+              </span>
+              <span className="text-white/30 hidden 2xl:inline">·</span>
+              <span className="font-light text-[#e8e2d8]/75 hidden 2xl:inline">{activeLocation}</span>
+            </nav>
           </a>
 
           {/* AI Concierge Trigger */}
