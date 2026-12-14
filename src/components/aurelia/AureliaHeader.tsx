@@ -54,10 +54,10 @@ export function AureliaHeader({
   const activeSection = propSection || internalSection
 
   useEffect(() => {
-    // Check initial hash on mount
+    let raf: number | null = null
     if (typeof window !== 'undefined' && window.location.hash) {
       const hashId = window.location.hash.replace('#', '')
-      if (hashId) setInternalSection(hashId)
+      if (hashId) raf = requestAnimationFrame(() => setInternalSection(hashId))
     }
 
     const sections = [
@@ -99,18 +99,20 @@ export function AureliaHeader({
 
     window.addEventListener('scroll', handleScroll, { passive: true })
     handleScroll()
-    return () => window.removeEventListener('scroll', handleScroll)
+    return () => {
+      if (raf !== null) cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', handleScroll)
+    }
   }, [])
 
   const navLinks = [
     { id: 'hero', label: 'Home', href: '#hero' },
-    { id: 'stores', label: 'Stores', href: '#stores' },
-    { id: 'products', label: 'Products', href: '#products' },
-    { id: 'categories', label: 'Categories', href: '#categories' },
-    { id: 'offers', label: 'Offers', href: '#offers' },
-    { id: 'map', label: 'Mall Map', href: '#map', isMap: true },
-    { id: 'dining', label: 'Dining', href: '#dining' },
-    { id: 'experiences', label: 'Experiences', href: '#experiences' },
+    { id: 'explore', label: '2.5D Mall', href: '/explore', isMap: true },
+    { id: 'fashion-studio', label: 'Fashion Studio', href: '/fashion-studio' },
+    { id: 'dining', label: 'Dining', href: '/dining' },
+    { id: 'cinema', label: 'Cinema', href: '/cinema' },
+    { id: 'gaming', label: 'Gaming', href: '/gaming' },
+    { id: 'parking', label: 'Parking', href: '/parking' },
   ]
 
   const activeLocation = sectionLocations[activeSection] || 'Level 1 · Grand Atrium'
@@ -143,19 +145,13 @@ export function AureliaHeader({
             const isActive =
               activeSection === link.id ||
               (link.id === 'hero' && (!activeSection || activeSection === 'hero'))
-
-            return (
-              <a
-                key={link.id}
-                href={link.href}
-                onClick={() => setInternalSection(link.id)}
-                aria-current={isActive ? 'page' : undefined}
-                className={`relative py-1 transition-all duration-300 flex items-center gap-1.5 ${
-                  isActive
-                    ? 'text-[#c5a059] font-semibold drop-shadow-[0_0_8px_rgba(197,160,89,0.4)]'
-                    : 'text-[#e8e2d8]/75 hover:text-[#c5a059]'
-                }`}
-              >
+            const cls = `relative py-1 transition-all duration-300 flex items-center gap-1.5 ${
+              isActive
+                ? 'text-[#c5a059] font-semibold drop-shadow-[0_0_8px_rgba(197,160,89,0.4)]'
+                : 'text-[#e8e2d8]/75 hover:text-[#c5a059]'
+            }`
+            const inner = (
+              <>
                 {link.isMap && (
                   <Compass
                     className={`h-3.5 w-3.5 transition-colors ${
@@ -164,7 +160,6 @@ export function AureliaHeader({
                   />
                 )}
                 <span>{link.label}</span>
-                {/* Active Underline Indicator */}
                 <span
                   className={`absolute bottom-0 left-0 h-[2px] transition-all duration-300 ${
                     isActive
@@ -172,6 +167,22 @@ export function AureliaHeader({
                       : 'w-0 bg-[#c5a059] group-hover:w-full'
                   }`}
                 />
+              </>
+            )
+
+            return link.href.startsWith('/') ? (
+              <Link key={link.id} href={link.href} className={cls}>
+                {inner}
+              </Link>
+            ) : (
+              <a
+                key={link.id}
+                href={link.href}
+                onClick={() => setInternalSection(link.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={cls}
+              >
+                {inner}
               </a>
             )
           })}
@@ -243,11 +254,11 @@ export function AureliaHeader({
             aria-label="Open VIP Profile"
           >
             <div className="h-6 w-6 rounded-full bg-gradient-to-tr from-[#1a1512] to-[#c5a059]/50 flex items-center justify-center border border-[#c5a059]/40 text-[10px] font-serif text-[#fbf8f3]">
-              G
+              A
             </div>
             <div className="hidden sm:flex flex-col">
-              <span className="text-[11px] font-medium leading-none text-[#fbf8f3]">Gor Kishan</span>
-              <span className="text-[8px] tracking-widest text-[#c5a059] uppercase mt-0.5">VIP Black</span>
+              <span className="text-[11px] font-medium leading-none text-[#fbf8f3]">Account</span>
+              <span className="text-[8px] tracking-widest text-[#c5a059] uppercase mt-0.5">Member Suite</span>
             </div>
           </button>
 

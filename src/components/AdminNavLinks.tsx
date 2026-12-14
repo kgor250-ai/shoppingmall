@@ -12,6 +12,7 @@ import {
   IndianRupee,
   AlertCircle,
   FileBarChart,
+  Image as ImageIcon,
 } from 'lucide-react'
 
 export const adminNavItems = [
@@ -22,6 +23,7 @@ export const adminNavItems = [
   { name: 'Customers', href: '/admin/customers', icon: Users },
   { name: 'Categories', href: '/admin/categories', icon: ShoppingCart },
   { name: 'Mall Layout', href: '/admin/layout-management', icon: Building2 },
+  { name: 'Media & Assets', href: '/admin/assets', icon: ImageIcon },
   { name: 'Rent', href: '/admin/rent', icon: IndianRupee },
   { name: 'Complaints', href: '/admin/complaints', icon: AlertCircle },
   { name: 'Reports', href: '/admin/reports', icon: FileBarChart },

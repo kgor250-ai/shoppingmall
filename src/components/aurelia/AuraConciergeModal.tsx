@@ -60,7 +60,7 @@ export function AuraConciergeModal({
     {
       id: '1',
       sender: 'aura',
-      text: `${getGreeting()}, Gor Kishan. I am AURA, your personal AURELIA luxury concierge. How may I orchestrate your visit this ${getTimeWord()}? I can reserve private salon appointments, curate exclusive gifts, or guide your route through the mall.`,
+      text: `${getGreeting()}. I am AURA, your Aurelia mall directory concierge. Ask me about store floor locations, dining availability, cinema bookings, Fashion Studio looks, or basement valet & luggage services.`,
       time: 'Just now',
     },
   ])
@@ -142,7 +142,7 @@ export function AuraConciergeModal({
         actionLink = '#map'
       } else {
         responseText =
-          `Certainly, Gor Kishan. I have logged your request: "${text}". I have notified our Guest Relations desk, and your personal shopper will prepare options for your review in the Black Member Lounge.`
+          `Thank you for your inquiry ("${text}"). Visit /explore for interactive floor navigation, /dining for complimentary table reservations, or /cinema for live seat availability across our verified mall directory.`
       }
 
       const auraMsg: Message = {
@@ -215,9 +215,8 @@ export function AuraConciergeModal({
           {messages.map((m) => (
             <div
               key={m.id}
-              className={`flex gap-3 ${
-                m.sender === 'user' ? 'justify-end' : 'justify-start'
-              }`}
+              className={`flex gap-3 ${m.sender === 'user' ? 'justify-end' : 'justify-start'
+                }`}
             >
               {m.sender === 'aura' && (
                 <div className="h-7 w-7 rounded-full bg-[#c5a059]/20 border border-[#c5a059]/40 flex items-center justify-center flex-shrink-0 mt-1">
@@ -226,11 +225,10 @@ export function AuraConciergeModal({
               )}
 
               <div
-                className={`max-w-[80%] rounded-2xl p-4 text-sm font-sans leading-relaxed tracking-wide ${
-                  m.sender === 'user'
+                className={`max-w-[80%] rounded-2xl p-4 text-sm font-sans leading-relaxed tracking-wide ${m.sender === 'user'
                     ? 'bg-gradient-to-r from-[#c5a059] to-[#d4af37] text-[#0a0a0c] font-medium rounded-tr-none'
                     : 'bg-[#15131b] border border-white/10 text-[#fbf8f3] font-light rounded-tl-none'
-                }`}
+                  }`}
               >
                 <div className="whitespace-pre-line">{m.text}</div>
 

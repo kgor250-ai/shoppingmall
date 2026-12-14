@@ -4,6 +4,14 @@ import prisma from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 
+function buildProductSlug(name: string, sku: string) {
+  const base = `${name}-${sku}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+  return base || `item-${Date.now()}`
+}
+
 export async function saveProduct(formData: FormData) {
   const session = await getSession()
   if (!session || session.role !== 'STORE_OWNER') return { error: 'Unauthorized' }
@@ -25,10 +33,12 @@ export async function saveProduct(formData: FormData) {
       const product = await prisma.product.findUnique({ where: { id } })
       if (!product || product.storeId !== session.storeId) return { error: 'Product not found or unauthorized' }
 
+      const productName = formData.get('name') as string
       await prisma.product.update({
         where: { id },
         data: {
-          name: formData.get('name') as string,
+          name: productName,
+          slug: buildProductSlug(productName, sku),
           sku,
           categoryId: formData.get('categoryId') as string,
           description: formData.get('description') as string,
@@ -36,17 +46,23 @@ export async function saveProduct(formData: FormData) {
           sellingPrice: parseFloat(formData.get('sellingPrice') as string),
           minimumStock: parseInt(formData.get('minimumStock') as string, 10),
           unit: formData.get('unit') as string,
+          imageUrl: ((formData.get('imageUrl') as string) || '').trim() || null,
+          sizes: ((formData.get('sizes') as string) || '').trim() || null,
+          colors: ((formData.get('colors') as string) || '').trim() || null,
+          specs: ((formData.get('specs') as string) || '').trim() || null,
           status: formData.get('status') as string,
         }
       })
     } else {
       const initialStock = parseInt(formData.get('currentStock') as string, 10)
       
+      const productName = formData.get('name') as string
       const newProduct = await prisma.product.create({
         data: {
           storeId: session.storeId,
           categoryId: formData.get('categoryId') as string,
-          name: formData.get('name') as string,
+          name: productName,
+          slug: buildProductSlug(productName, sku),
           sku,
           description: formData.get('description') as string,
           costPrice: parseFloat(formData.get('costPrice') as string),
@@ -54,6 +70,10 @@ export async function saveProduct(formData: FormData) {
           currentStock: initialStock,
           minimumStock: parseInt(formData.get('minimumStock') as string, 10),
           unit: formData.get('unit') as string,
+          imageUrl: ((formData.get('imageUrl') as string) || '').trim() || null,
+          sizes: ((formData.get('sizes') as string) || '').trim() || null,
+          colors: ((formData.get('colors') as string) || '').trim() || null,
+          specs: ((formData.get('specs') as string) || '').trim() || null,
         }
       })
 

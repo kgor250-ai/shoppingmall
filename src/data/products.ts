@@ -164,7 +164,7 @@ export const allProducts: Product[] = [
     store: "Levi's",
     storeId: 'levis-store',
     floor: 'Floor 02 · Suite 214',
-    image: 'https://images.unsplash.com/photo-1542272604-780c96856592?auto=format&fit=crop&w=800&q=80',
+    image: '/aurelia/atelier.jpg',
     badge: 'Trending',
     description: 'Classic slim fit jeans with added stretch for all-day comfort. Cut close without feeling restrictive, crafted with sustainably sourced Water<Less® denim.',
     tags: ['Denim', "Men's Fashion", 'Slim Fit', 'Cotton Stretch'],
@@ -3170,7 +3170,7 @@ export const allProducts: Product[] = [
     "store": "H&M",
     "storeId": "hm-flagship",
     "floor": "Ground Floor · Suite 105",
-    "image": "https://images.unsplash.com/photo-1542272604-780c96856592?auto=format&fit=crop&w=800&q=80",
+    "image": "/aurelia/atelier.jpg",
     "badge": "Trending",
     "description": "100% organic cotton 5-pocket jeans in rigid indigo denim that softens beautifully with wear.",
     "tags": [
@@ -3498,7 +3498,7 @@ export const allProducts: Product[] = [
     "store": "Levi's",
     "storeId": "levis-store",
     "floor": "Floor 02 · Suite 214",
-    "image": "https://images.unsplash.com/photo-1542272604-780c96856592?auto=format&fit=crop&w=800&q=80",
+    "image": "/aurelia/atelier.jpg",
     "badge": "Heritage Icon",
     "description": "The blueprint for every pair of jeans in existence since 1873. Signature straight leg and iconic button fly.",
     "tags": [

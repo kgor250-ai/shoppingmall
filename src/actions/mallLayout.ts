@@ -3,39 +3,74 @@
 import prisma from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
-import { Store3DData } from '@/data/mall3dData'
+import { normalizeFloorCode } from '@/data/mallCanonical'
 
 export async function getMall3DData() {
-  const floors = await prisma.floor.findMany({
-    where: { status: 'ACTIVE' },
-    orderBy: { number: 'asc' }
+  const [floors, stores, products, assets] = await Promise.all([
+    prisma.floor.findMany({
+      where: { status: 'ACTIVE' },
+      orderBy: { number: 'asc' },
+    }),
+    prisma.store.findMany({
+      where: { status: { in: ['ACTIVE', 'MAINTENANCE'] } },
+      include: { category: true, floorData: true },
+    }),
+    prisma.product.findMany({
+      where: { status: 'ACTIVE' },
+      include: { category: true, store: { select: { name: true } } },
+    }),
+    prisma.mallAsset.findMany({
+      where: { isActive: true },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ])
+
+  const formattedStores = stores.map((store) => {
+    const floorCode = normalizeFloorCode(store.floorData?.code || store.floor)
+    return {
+      id: store.id,
+      name: store.name,
+      category: (store.category?.name || 'STORE').toUpperCase(),
+      floorId: floorCode,
+      modelPosition: [store.positionX || 0, store.positionY || 0, store.positionZ || 0] as [number, number, number],
+      hotspotX: store.hotspotX ?? null,
+      hotspotY: store.hotspotY ?? null,
+      rating: 4.5,
+      reviewCount: 0,
+      status: store.status === 'ACTIVE' ? 'Open' : 'Maintenance',
+      wing: store.wing || 'Central Atrium',
+      shopNumber: store.storeNumber,
+      description: store.description || `Welcome to ${store.name}.`,
+      image: store.interiorImageUrl || store.logoUrl || '/aurelia/hero.jpg',
+      entranceVideoUrl: store.entranceVideoUrl || null,
+      interiorImageUrl: store.interiorImageUrl || null,
+      panoramaImageUrl: store.panoramaImageUrl || null,
+      hours: '10:00 AM - 10:00 PM',
+      currentOffers: [],
+      tags: [store.category?.name || 'Store'],
+      isFromDatabase: true,
+    }
   })
-  
-  const stores = await prisma.store.findMany({
-    where: { status: { in: ['ACTIVE', 'MAINTENANCE'] }, floorData: { status: 'ACTIVE' } },
-    include: { category: true }
-  })
-  
-  // Convert DB stores to Store3DData
-  const formattedStores = stores.map((store: any) => ({
-    id: store.id,
-    name: store.name,
-    category: (store.category?.name || 'STORE').toUpperCase(),
-    floorId: store.floor,
-    modelPosition: [store.positionX || 0, store.positionY || 0, store.positionZ || 0] as [number, number, number],
-    rating: 4.5,
-    reviewCount: 120,
-    status: store.status === 'ACTIVE' ? 'Open' : 'Maintenance',
-    wing: store.wing || 'Central Atrium',
-    shopNumber: store.storeNumber,
-    description: store.description || 'Welcome to our store!',
-    image: store.logoUrl || 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80',
-    hours: '10:00 AM - 10:00 PM',
-    currentOffers: [],
-    tags: []
+
+  const formattedProducts = products.map((p) => ({
+    id: p.id,
+    name: p.name,
+    sku: p.sku,
+    sellingPrice: p.sellingPrice,
+    currentStock: p.currentStock,
+    minimumStock: p.minimumStock,
+    unit: p.unit,
+    description: p.description,
+    categoryName: p.category?.name || 'General',
+    storeName: p.store?.name || 'Store',
+    storeId: p.storeId,
+    imageUrl: p.imageUrl,
+    sizes: p.sizes,
+    colors: p.colors,
+    specs: p.specs,
   }))
-  
-  return { floors, stores: formattedStores }
+
+  return { floors, stores: formattedStores, products: formattedProducts, assets }
 }
 
 export async function addFloor(formData: FormData) {

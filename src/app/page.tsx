@@ -19,25 +19,24 @@ import { AureliaSearchModal } from '@/components/aurelia/AureliaSearchModal'
 import { AureliaFooter } from '@/components/aurelia/AureliaFooter'
 import { ProductDetailModal } from '@/components/aurelia/ProductDetailModal'
 import { ScrollReveal } from '@/components/aurelia/ScrollReveal'
-import { CartProvider, useCart } from '@/context/CartContext'
 import { CartCheckoutModal } from '@/components/aurelia/CartCheckoutModal'
+import { GrandArrivalExperience } from '@/components/aurelia/GrandArrivalExperience'
+import { FashionStorytellingSection } from '@/components/aurelia/FashionStorytellingSection'
+import { FICTIONAL_MAISONS } from '@/data/aureliaEcosystem'
+import { useCart } from '@/context/CartContext'
+import Link from 'next/link'
 import { Product } from '@/data/types'
 import {
   Sparkles,
   Home,
   Compass,
-  Tag,
   User,
   ShoppingBag,
   Package,
 } from 'lucide-react'
 
 export default function AureliaHomePage() {
-  return (
-    <CartProvider>
-      <AureliaHomePageContent />
-    </CartProvider>
-  )
+  return <AureliaHomePageContent />
 }
 
 function AureliaHomePageContent() {
@@ -108,7 +107,7 @@ function AureliaHomePageContent() {
     }
   }
 
-  const handleNavigateToMap = (storeName: string, floor: string) => {
+  const handleNavigateToMap = () => {
     window.location.hash = '#map'
     setActiveSection('map')
   }
@@ -123,13 +122,70 @@ function AureliaHomePageContent() {
         onOpenSearch={() => setSearchOpen(true)}
       />
 
-      {/* ── 01 & 03: CINEMATIC HERO & PERSONALIZED GOR KISHAN PORTAL ── */}
+      {/* ── 01: CINEMATIC ARCHITECTURAL GRAND ARRIVAL ── */}
+      <div id="hero">
+        <GrandArrivalExperience />
+      </div>
+
+      {/* ── 03: AUTHENTICATED MEMBER & CURATED DIRECTORY PORTAL ── */}
       <HeroAndPersonalized
         onSelectStore={handleSelectStoreById}
         onOpenConcierge={() => setConciergeOpen(true)}
         onOpenDining={() => setSelectedRestaurant(luxuryRestaurants[0])}
         onOpenWallet={() => setWalletOpen(true)}
       />
+
+      {/* ── 03B: EDITORIAL FASHION STORYTELLING SEQUENCE ── */}
+      <FashionStorytellingSection />
+
+      {/* ── 03C: FICTIONAL MAISON ECOSYSTEM & FLOOR ROUTES ── */}
+      <section className="border-y border-white/10 bg-[#0b0b0f] py-16 px-6 md:px-12">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.28em] text-[#c5a059]">
+                Dedicated Bookmarkable Routes
+              </p>
+              <h2 className="mt-1 font-serif text-3xl text-white">
+                Explore Signature Maisons
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              {['3', '2', '1', 'G', 'P1', 'P2'].map((fl) => (
+                <Link
+                  key={fl}
+                  href={`/mall/floor/${fl}`}
+                  className="rounded-full border border-white/15 bg-white/[0.03] px-3.5 py-1.5 uppercase tracking-[0.18em] text-[#d9d2c7] hover:border-[#c5a059] hover:text-[#e2c285]"
+                >
+                  {fl === 'G' ? 'Ground' : fl.startsWith('P') ? fl : `Level ${fl}`}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {FICTIONAL_MAISONS.slice(0, 8).map((maison) => (
+              <Link
+                key={maison.slug}
+                href={`/stores/${maison.slug}`}
+                className="group overflow-hidden rounded-2xl border border-white/10 bg-[#111116] p-4 transition hover:border-[#c5a059]/60"
+              >
+                <div className="relative h-36 overflow-hidden rounded-xl">
+                  <img
+                    src={maison.exteriorImage}
+                    alt={maison.name}
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <p className="mt-3 text-[10px] uppercase tracking-[0.22em] text-[#c5a059]">
+                  {maison.category} · {maison.suiteNumber}
+                </p>
+                <h3 className="mt-1 font-serif text-lg text-white">{maison.name}</h3>
+                <p className="mt-1 line-clamp-2 text-xs text-[#a8a095]">{maison.tagline}</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* ── 04: STORE DISCOVERY (THE COLLECTION) ── */}
       <ScrollReveal>

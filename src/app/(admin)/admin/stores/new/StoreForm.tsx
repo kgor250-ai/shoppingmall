@@ -45,7 +45,14 @@ export function StoreForm({ categories, owners }: { categories: any[], owners: a
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="floor">Floor</Label>
-          <Input id="floor" name="floor" required />
+          <select id="floor" name="floor" defaultValue="G" className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" required>
+            <option value="G">Ground Floor (G)</option>
+            <option value="1">Level 1 (1)</option>
+            <option value="2">Level 2 (2)</option>
+            <option value="3">Level 3 (3)</option>
+            <option value="P1">Basement P1 (P1)</option>
+            <option value="P2">Basement P2 (P2)</option>
+          </select>
         </div>
         <div className="space-y-2">
           <Label htmlFor="categoryId">Category</Label>

@@ -407,8 +407,8 @@ export function ProductDetailModal({
                 {reserved && (
                   <p className="text-center text-[10px] text-emerald-400 font-sans animate-fade-in">
                     {isEntertainment
-                      ? `Play session & admission pass confirmed at ${product.store} for Gor Kishan.`
-                      : `Item held at ${product.store} for 24 hours under Gor Kishan (Black Member #8921).`}
+                      ? `Play session request recorded for ${product.store}.`
+                      : `Reservation request noted for pickup inquiry at ${product.store}.`}
                   </p>
                 )}
               </div>

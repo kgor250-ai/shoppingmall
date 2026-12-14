@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import Image from 'next/image'
 import { BrandData } from './StoreDiscovery'
 import { allProducts } from '@/data/products'
+import { STORE_ID_ALIASES } from '@/data/mallCanonical'
 import { Product } from '@/data/types'
 import { ProductDetailModal } from './ProductDetailModal'
 import { ImageWithFallback } from './ImageWithFallback'
@@ -42,13 +43,17 @@ export function StoreDetailModal({
 
   if (!store) return null
 
-  // Fetch all products matching this store from allProducts
-  const storeProducts = allProducts.filter(
-    (p) =>
-      p.storeId === store.id ||
-      p.store.toLowerCase().includes(store.name.toLowerCase()) ||
-      store.name.toLowerCase().includes(p.brand.toLowerCase())
-  )
+  // Fetch all products matching this store from allProducts using canonical aliases
+  const aliases = STORE_ID_ALIASES[store.id] || [store.id]
+  const isServiceStore = (store.category || '').toUpperCase() === 'SERVICE'
+  const storeProducts = allProducts.filter((p) => {
+    if (isServiceStore && p.category.toUpperCase() !== 'SERVICE') return false
+    return (
+      aliases.includes(p.storeId) ||
+      p.brand.toLowerCase() === store.name.toLowerCase() ||
+      p.store.toLowerCase() === store.name.toLowerCase()
+    )
+  })
 
   // Subcategories present in this store
   const storeSubcategories = ['ALL', ...Array.from(new Set(storeProducts.map((p) => p.subCategory)))]
@@ -336,7 +341,7 @@ export function StoreDetailModal({
               {/* Current Offers & Privileges */}
               <div className="p-8 rounded-2xl bg-gradient-to-br from-[#1a1512] to-[#120f0d] border border-[#c5a059]/30">
                 <span className="text-xs font-sans uppercase tracking-[0.3em] text-[#c5a059] block mb-2">
-                  Privileges for Gor Kishan
+                  Aurelia Member Privileges
                 </span>
                 <h3 className="font-serif text-2xl md:text-3xl text-[#fbf8f3] tracking-wide mb-6">
                   Current Boutique Privileges

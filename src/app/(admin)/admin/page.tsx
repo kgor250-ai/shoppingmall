@@ -11,6 +11,10 @@ import {
   UserCheck,
   Building2,
   Receipt,
+  Film,
+  Utensils,
+  Gamepad2,
+  CarFront,
 } from 'lucide-react'
 import { connection } from 'next/server'
 import { formatINR } from '@/lib/utils'
@@ -64,6 +68,36 @@ export default async function AdminDashboard() {
     select: { currentStock: true, minimumStock: true },
   })
   const lowStockProducts = products.filter((p) => p.currentStock <= p.minimumStock).length
+
+  // --- Digital Mall Bookings & Sandbox Orders (all live from DB) ---
+  const [
+    tableReservationsCount,
+    cinemaBookingsAgg,
+    gamingReservationsAgg,
+    parkingReservationsAgg,
+    mallOrdersAgg,
+  ] = await Promise.all([
+    prisma.tableReservation.count({ where: { status: 'CONFIRMED' } }),
+    prisma.cinemaBooking.aggregate({
+      where: { status: 'CONFIRMED' },
+      _count: { id: true },
+      _sum: { totalAmount: true },
+    }),
+    prisma.gamingReservation.aggregate({
+      where: { status: 'CONFIRMED' },
+      _count: { id: true },
+      _sum: { totalAmount: true },
+    }),
+    prisma.parkingReservation.aggregate({
+      where: { status: 'CONFIRMED' },
+      _count: { id: true },
+      _sum: { totalAmount: true },
+    }),
+    prisma.mallOrder.aggregate({
+      _count: { id: true },
+      _sum: { total: true },
+    }),
+  ])
 
   // ============================================================
   // Chart Data — all from DB
@@ -261,6 +295,47 @@ export default async function AdminDashboard() {
             value={openComplaints}
             icon={AlertCircle}
             accent={openComplaints > 0 ? 'yellow' : 'default'}
+          />
+        </div>
+      </div>
+
+      {/* Row 4 — Digital Concierge Bookings & Sandbox Commerce */}
+      <div>
+        <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-3">
+          Digital Mall Bookings &amp; Checkout Ledger
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <DashboardCard
+            href="/dining"
+            title="Dining Reservations"
+            value={tableReservationsCount}
+            subtitle="Free ₹0 confirmed tables"
+            icon={Utensils}
+            accent="green"
+          />
+          <DashboardCard
+            href="/cinema"
+            title="Cinema Bookings"
+            value={cinemaBookingsAgg._count.id}
+            subtitle={`Revenue ${formatINR(cinemaBookingsAgg._sum.totalAmount || 0)}`}
+            icon={Film}
+            accent="violet"
+          />
+          <DashboardCard
+            href="/gaming"
+            title="Gaming & Basement"
+            value={gamingReservationsAgg._count.id + parkingReservationsAgg._count.id}
+            subtitle={`Fees ${formatINR((gamingReservationsAgg._sum.totalAmount || 0) + (parkingReservationsAgg._sum.totalAmount || 0))}`}
+            icon={Gamepad2}
+            accent="indigo"
+          />
+          <DashboardCard
+            href="/admin/assets"
+            title="Online Sandbox Orders"
+            value={mallOrdersAgg._count.id}
+            subtitle={`Volume ${formatINR(mallOrdersAgg._sum.total || 0)}`}
+            icon={CarFront}
+            accent="teal"
           />
         </div>
       </div>

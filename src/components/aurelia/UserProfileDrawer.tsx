@@ -1,20 +1,16 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   X,
-  User,
   Crown,
   Bookmark,
   Calendar,
   Car,
   CreditCard,
   Sparkles,
-  Shield,
   ChevronRight,
-  LogOut,
-  MapPin,
 } from 'lucide-react'
 
 interface UserProfileDrawerProps {
@@ -27,10 +23,34 @@ interface UserProfileDrawerProps {
 export function UserProfileDrawer({
   isOpen,
   onClose,
-  onOpenWallet,
   onOpenConcierge,
 }: UserProfileDrawerProps) {
+  const [account, setAccount] = useState<{
+    authenticated: boolean
+    user: { name: string; email: string; role: string } | null
+    ordersCount: number
+    wishlistCount: number
+  }>({ authenticated: false, user: null, ordersCount: 0, wishlistCount: 0 })
+
+  useEffect(() => {
+    if (!isOpen) return
+    fetch('/api/account')
+      .then((r) => r.json())
+      .then((d) => {
+        setAccount({
+          authenticated: Boolean(d.authenticated),
+          user: d.user || null,
+          ordersCount: Array.isArray(d.orders) ? d.orders.length : 0,
+          wishlistCount: Array.isArray(d.wishlist) ? d.wishlist.length : 0,
+        })
+      })
+      .catch(() => {})
+  }, [isOpen])
+
   if (!isOpen) return null
+
+  const displayName = account.user?.name || 'Guest Visitor'
+  const initial = displayName.charAt(0).toUpperCase() || 'A'
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/80 backdrop-blur-md animate-fade-in">
@@ -52,50 +72,48 @@ export function UserProfileDrawer({
           {/* User Profile Card */}
           <div className="flex items-center gap-4 mb-8 p-5 rounded-2xl bg-white/[0.03] border border-white/10">
             <div className="h-14 w-14 rounded-full bg-gradient-to-tr from-[#1f1b29] to-[#c5a059]/50 border border-[#c5a059] flex items-center justify-center font-serif text-2xl text-[#fbf8f3] shadow-lg">
-              G
+              {initial}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-serif text-xl text-[#fbf8f3]">Gor Kishan</h3>
+                <h3 className="font-serif text-xl text-[#fbf8f3]">{displayName}</h3>
                 <Crown className="h-4 w-4 text-[#c5a059]" />
               </div>
               <span className="px-2.5 py-0.5 rounded-full bg-[#c5a059]/20 text-[#e6ca85] text-[9px] font-sans tracking-widest uppercase font-semibold inline-block mt-1">
-                Black Tier Member
+                {account.authenticated ? `${account.user?.role} Member` : 'Sign In Required'}
               </span>
             </div>
           </div>
 
           {/* Quick Menu Sections */}
           <div className="space-y-3">
-            <div
-              onClick={() => {
-                onClose()
-                onOpenWallet()
-              }}
+            <Link
+              href="/account"
+              onClick={onClose}
               className="p-4 rounded-xl bg-white/[0.02] border border-white/5 hover:border-[#c5a059]/40 hover:bg-white/[0.05] transition-all cursor-pointer flex items-center justify-between group"
             >
               <div className="flex items-center gap-3">
                 <CreditCard className="h-4 w-4 text-[#c5a059]" />
                 <span className="text-xs font-sans tracking-wide text-[#fbf8f3]">
-                  Digital Wallet & Rewards (24,850 pts)
+                  Orders &amp; Account Ledger ({account.ordersCount})
                 </span>
               </div>
               <ChevronRight className="h-4 w-4 text-white/40 group-hover:text-[#c5a059] transition-colors" />
-            </div>
+            </Link>
 
-            <a
-              href="#stores"
+            <Link
+              href="/account"
               onClick={onClose}
               className="p-4 rounded-xl bg-white/[0.02] border border-white/5 hover:border-[#c5a059]/40 hover:bg-white/[0.05] transition-all cursor-pointer flex items-center justify-between group block"
             >
               <div className="flex items-center gap-3">
                 <Bookmark className="h-4 w-4 text-[#c5a059]" />
                 <span className="text-xs font-sans tracking-wide text-[#fbf8f3]">
-                  Saved Boutiques & Wishlist (4)
+                  Saved Wishlist Items ({account.wishlistCount})
                 </span>
               </div>
               <ChevronRight className="h-4 w-4 text-white/40 group-hover:text-[#c5a059] transition-colors" />
-            </a>
+            </Link>
 
             <a
               href="#dining"
@@ -111,19 +129,19 @@ export function UserProfileDrawer({
               <ChevronRight className="h-4 w-4 text-white/40 group-hover:text-[#c5a059] transition-colors" />
             </a>
 
-            <a
-              href="#parking"
+            <Link
+              href="/parking"
               onClick={onClose}
               className="p-4 rounded-xl bg-white/[0.02] border border-white/5 hover:border-[#c5a059]/40 hover:bg-white/[0.05] transition-all cursor-pointer flex items-center justify-between group block"
             >
               <div className="flex items-center gap-3">
                 <Car className="h-4 w-4 text-[#c5a059]" />
                 <span className="text-xs font-sans tracking-wide text-[#fbf8f3]">
-                  Smart Valet Ticket (P2 · Slot 42)
+                  Valet Bays &amp; Luggage Vaults (P1 / P2)
                 </span>
               </div>
               <ChevronRight className="h-4 w-4 text-white/40 group-hover:text-[#c5a059] transition-colors" />
-            </a>
+            </Link>
 
             <div
               onClick={() => {

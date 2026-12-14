@@ -1,18 +1,16 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import {
   Sparkles,
   ArrowRight,
   Clock,
-  Compass,
   Crown,
   ChevronRight,
   Bookmark,
   Calendar,
-  ShieldCheck,
-  Star,
   MapPin,
 } from 'lucide-react'
 
@@ -26,10 +24,30 @@ interface HeroAndPersonalizedProps {
 export function HeroAndPersonalized({
   onSelectStore,
   onOpenConcierge,
-  onOpenDining,
   onOpenWallet,
 }: HeroAndPersonalizedProps) {
   const [savedItems, setSavedItems] = useState<string[]>([])
+  const [memberName, setMemberName] = useState<string | null>(null)
+  const [bookingCount, setBookingCount] = useState<number>(0)
+  const [orderCount, setOrderCount] = useState<number>(0)
+
+  useEffect(() => {
+    fetch('/api/account')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.authenticated && d.user) {
+          setMemberName(d.user.name || d.user.email)
+          setOrderCount(Array.isArray(d.orders) ? d.orders.length : 0)
+          setBookingCount(
+            (d.tableReservations?.length || 0) +
+              (d.cinemaBookings?.length || 0) +
+              (d.gamingReservations?.length || 0) +
+              (d.parkingReservations?.length || 0)
+          )
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   const toggleSave = (id: string, e: React.MouseEvent) => {
     e.stopPropagation()
@@ -69,7 +87,7 @@ export function HeroAndPersonalized({
     {
       title: 'Haute Horlogerie',
       subtitle: 'Audemars Piguet, Patek Philippe & Vacheron Constantin',
-      tag: 'Curated for Gor Kishan',
+      tag: 'Curated Selection',
       action: 'Explore Salons',
       target: '#stores',
     },
@@ -116,81 +134,7 @@ export function HeroAndPersonalized({
   return (
     <div className="relative">
       {/* ─────────────────────────────────────────────────────────────
-          01 — CINEMATIC LANDING HERO
-      ───────────────────────────────────────────────────────────── */}
-      <section
-        id="hero"
-        className="relative h-screen min-h-[700px] w-full flex items-center justify-center overflow-hidden"
-      >
-        {/* Full-bleed photography with subtle parallax & luxury gradient overlays */}
-        <div className="absolute inset-0 z-0">
-          <Image
-            src="/aurelia/hero.jpg"
-            alt="Aurelia Luxury Interior"
-            fill
-            priority
-            className="object-cover object-center scale-105 transition-transform duration-1000 ease-out"
-          />
-          {/* Subtle architectural vignette & obsidian shadows */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#08080a] via-[#08080a]/40 to-[#08080a]/70" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_20%,#08080a_100%)] opacity-80" />
-        </div>
-
-        {/* Hero Editorial Content */}
-        <div className="relative z-10 max-w-5xl mx-auto px-6 text-center flex flex-col items-center">
-          {/* Subtle brand crest badge */}
-          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-[#c5a059]/30 bg-[#08080a]/60 backdrop-blur-md mb-8 animate-fade-in">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#c5a059] animate-pulse" />
-            <span className="text-[11px] font-sans uppercase tracking-[0.32em] text-[#e6ca85]">
-              Haute Retail & Cultural Destination
-            </span>
-          </div>
-
-          {/* Hero Display Typography */}
-          <h1 className="font-serif text-6xl md:text-8xl lg:text-9xl font-light tracking-[0.16em] text-[#fbf8f3] uppercase leading-[0.95] mb-6">
-            AURELIA
-          </h1>
-
-          <div className="w-16 h-[1px] bg-gradient-to-r from-transparent via-[#c5a059] to-transparent mb-6" />
-
-          <p className="font-serif italic text-2xl md:text-3xl text-[#e8e2d8] tracking-widest font-normal mb-6">
-            “Where Luxury Meets Experience.”
-          </p>
-
-          <p className="max-w-2xl text-sm md:text-base text-[#e8e2d8]/75 font-sans font-light tracking-wide leading-relaxed mb-10">
-            Discover exceptional brands, extraordinary dining, unforgettable experiences and effortless luxury — all in one transcendent destination.
-          </p>
-
-          {/* CTAs */}
-          <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
-            <a
-              href="#personalized"
-              className="w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-[#d4af37] via-[#c5a059] to-[#9a7837] text-[#0a0a0c] text-xs uppercase tracking-[0.25em] font-sans font-semibold hover:shadow-[0_0_30px_rgba(197,160,89,0.5)] transition-all duration-500 hover:scale-[1.02] flex items-center justify-center gap-3"
-            >
-              <span>Explore Aurelia</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </a>
-
-            <a
-              href="#stores"
-              className="w-full sm:w-auto px-8 py-4 rounded-full border border-white/20 bg-white/5 backdrop-blur-md text-[#fbf8f3] text-xs uppercase tracking-[0.25em] font-sans font-medium hover:border-[#c5a059] hover:text-[#c5a059] transition-all duration-300 flex items-center justify-center gap-2"
-            >
-              <span>Discover Stores</span>
-            </a>
-          </div>
-
-          {/* Scroll Down Indicator */}
-          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-70 hover:opacity-100 transition-opacity">
-            <span className="text-[10px] tracking-[0.3em] font-sans uppercase text-[#e8e2d8]">
-              Scroll to explore
-            </span>
-            <span className="text-[#c5a059] text-xs animate-bounce">↓</span>
-          </div>
-        </div>
-      </section>
-
-      {/* ─────────────────────────────────────────────────────────────
-          03 — PERSONALIZED HOME EXPERIENCE (Gor Kishan Portal)
+          03 — MEMBER & DIRECTORY SUITE
       ───────────────────────────────────────────────────────────── */}
       <section id="personalized" className="relative py-24 px-6 md:px-12 bg-[#08080a]">
         <div className="max-w-7xl mx-auto">
@@ -199,35 +143,38 @@ export function HeroAndPersonalized({
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-sans uppercase tracking-[0.28em] text-[#c5a059] mb-3">
                 <Crown className="h-3.5 w-3.5" />
-                <span>Private Member Suite · Tier Black</span>
+                <span>{memberName ? 'Authenticated Patron Suite' : 'Aurelia Guest Concierge'}</span>
               </div>
               <h2 className="font-serif text-4xl md:text-5xl lg:text-6xl text-[#fbf8f3] font-light tracking-wide leading-tight">
-                {new Date().getHours() < 12 ? 'Good Morning' : new Date().getHours() < 18 ? 'Good Afternoon' : 'Good Evening'}, <span className="italic font-normal text-[#e6ca85]">Gor Kishan.</span>
+                {new Date().getHours() < 12 ? 'Good Morning' : new Date().getHours() < 18 ? 'Good Afternoon' : 'Good Evening'},{' '}
+                <span className="italic font-normal text-[#e6ca85]">{memberName || 'Guest'}.</span>
               </h2>
               <p className="text-sm md:text-base text-[#e8e2d8]/60 font-sans font-light mt-2">
-                Your curated AURELIA experience awaits. Current concierge status: <span className="text-[#c5a059]">Assigned Chauffeur On-Site</span>.
+                {memberName
+                  ? 'Your live bookings, orders, and saved Fashion Studio looks are synced to your account.'
+                  : 'Explore Aurelia boutiques across six levels or sign in to sync reservations and sandbox orders.'}
               </p>
             </div>
 
-            {/* Quick Guest Stats Card */}
+            {/* Live Account Summary Card */}
             <div className="flex items-center gap-4 bg-white/[0.03] border border-white/10 rounded-2xl p-4 backdrop-blur-sm">
               <div className="pr-4 border-r border-white/10 cursor-pointer" onClick={onOpenWallet}>
                 <span className="text-[10px] uppercase tracking-widest text-[#e8e2d8]/60 font-sans block">
-                  Reward Points
+                  Verified Orders
                 </span>
                 <span className="font-serif text-2xl text-[#fbf8f3] font-light">
-                  24,850 <span className="text-xs font-sans text-[#c5a059]">pts</span>
+                  {orderCount} <span className="text-xs font-sans text-[#c5a059]">records</span>
                 </span>
               </div>
-              <div className="cursor-pointer" onClick={onOpenDining}>
+              <Link href={memberName ? '/account' : '/login'} className="cursor-pointer">
                 <span className="text-[10px] uppercase tracking-widest text-[#e8e2d8]/60 font-sans block">
-                  Active Table
+                  {memberName ? 'Active Bookings' : 'Member Access'}
                 </span>
                 <span className="text-xs text-[#e8e2d8] font-sans flex items-center gap-1.5 mt-1">
                   <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  L&apos;Écrin (20:00)
+                  {memberName ? `${bookingCount} reservations` : 'Sign In / Sync Account'}
                 </span>
-              </div>
+              </Link>
             </div>
           </div>
 
@@ -319,7 +266,7 @@ export function HeroAndPersonalized({
                 <span>AI Recommendation Engine</span>
               </div>
               <h3 className="font-serif text-3xl text-[#fbf8f3] tracking-wide mb-3">
-                “You may love these, Gor Kishan.”
+                {memberName ? `Curated for ${memberName}.` : 'Curated Mall Highlights.'}
               </h3>
               <p className="text-xs text-[#e8e2d8]/60 font-sans font-light mb-8 max-w-lg">
                 Crafted based on your affinity for Swiss high horology, haute joaillerie exhibitions, and curated omakase dining.

@@ -11,12 +11,14 @@ import {
   AlertTriangle,
   ShoppingBag,
   BarChart,
+  Image as ImageIcon,
 } from 'lucide-react'
 
 export const storeNavItems = [
   { name: 'Dashboard', href: '/store', icon: LayoutDashboard },
   { name: 'Billing POS', href: '/store/billing', icon: Receipt },
   { name: 'Products', href: '/store/products', icon: Package },
+  { name: 'Media & Assets', href: '/store/assets', icon: ImageIcon },
   { name: 'Stock', href: '/store/stock', icon: StoreIcon },
   { name: 'Low Stock', href: '/store/low-stock', icon: AlertTriangle },
   { name: 'Sales', href: '/store/sales', icon: ShoppingBag },

@@ -1,23 +1,16 @@
 'use client'
 
 import React, { useState } from 'react'
+import Link from 'next/link'
 import {
   Car,
   Compass,
   CreditCard,
   History,
-  CheckCircle,
-  Clock,
-  Sparkles,
-  MapPin,
-  Shield,
-  ArrowRight,
   BatteryCharging,
 } from 'lucide-react'
 
 export function SmartParking() {
-  const [activeTab, setActiveTab] = useState<'find' | 'reserve' | 'pay' | 'history'>('find')
-  const [valetRequested, setValetRequested] = useState(false)
   const [paid, setPaid] = useState(false)
 
   return (
@@ -38,7 +31,7 @@ export function SmartParking() {
           </p>
         </div>
 
-        {/* Hero Vehicle Widget Card: "YOUR CAR IS READY" */}
+        {/* Interactive Valet & Basement Bay Card */}
         <div className="rounded-3xl bg-gradient-to-br from-[#15121b] via-[#0d0c11] to-[#141018] border border-[#c5a059]/40 p-8 md:p-12 mb-14 shadow-2xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-96 h-96 bg-[#c5a059]/10 blur-[100px] pointer-events-none" />
 
@@ -46,44 +39,30 @@ export function SmartParking() {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-sans uppercase tracking-[0.25em] mb-4">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Vehicle Secure · Chauffeur Standby</span>
+                <span>Levels P1 &amp; P2 · Masked Privacy Enforcement</span>
               </div>
 
               <h3 className="font-serif text-3xl md:text-5xl text-[#fbf8f3] font-light tracking-wide mb-2">
-                Your Vehicle is Ready
+                Reserve Valet, EV Bays &amp; Luggage Vaults
               </h3>
 
-              <div className="font-mono text-xl md:text-2xl text-[#c5a059] font-semibold tracking-wider mb-3">
-                Level P2 · Zone B · Slot 42
+              <div className="font-mono text-base md:text-lg text-[#c5a059] font-semibold tracking-wider mb-3">
+                Server-Validated Bay &amp; Locker Allocation
               </div>
 
               <p className="text-xs md:text-sm text-[#e8e2d8]/70 font-sans max-w-xl">
-                Mercedes-Benz S 580 (License: MH 02 EX 8899) · Fully Charged (100% via 350kW DC Fast Bay) · Polished & Prepared at Private Porte-Cochère.
+                Book self-park EV bays, P1 white-glove valet drop-off, or P2 temperature-controlled luggage lockers directly. Vehicle registration numbers are masked to protect visitor privacy.
               </p>
             </div>
 
-            {/* Quick Action Button Box */}
             <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
-              <button
-                onClick={() => setValetRequested(true)}
-                className={`w-full sm:w-auto px-8 py-4 rounded-full text-xs font-sans uppercase tracking-[0.24em] font-bold transition-all flex items-center justify-center gap-2 ${
-                  valetRequested
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500'
-                    : 'bg-gradient-to-r from-[#d4af37] via-[#c5a059] to-[#9a7837] text-[#0a0a0c] hover:shadow-[0_0_25px_rgba(197,160,89,0.5)]'
-                }`}
+              <Link
+                href="/parking"
+                className="w-full sm:w-auto px-8 py-4 rounded-full text-xs font-sans uppercase tracking-[0.24em] font-bold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-[#d4af37] via-[#c5a059] to-[#9a7837] text-[#0a0a0c] hover:shadow-[0_0_25px_rgba(197,160,89,0.5)]"
               >
-                {valetRequested ? (
-                  <>
-                    <CheckCircle className="h-4 w-4" />
-                    <span>Chauffeur En Route to Gate A (2 Min)</span>
-                  </>
-                ) : (
-                  <>
-                    <Car className="h-4 w-4" />
-                    <span>Summon Vehicle to Entrance</span>
-                  </>
-                )}
-              </button>
+                <Car className="h-4 w-4" />
+                <span>Reserve Parking / Valet</span>
+              </Link>
             </div>
           </div>
         </div>
@@ -140,7 +119,7 @@ export function SmartParking() {
             <Compass className="h-6 w-6 text-[#c5a059] mb-3 group-hover:scale-110 transition-transform" />
             <h4 className="font-serif text-lg text-[#fbf8f3] mb-1">Find My Car</h4>
             <p className="text-xs text-[#e8e2d8]/60 font-sans">
-              Turn-by-turn glowing path from anywhere inside AURELIA to Slot 42.
+              Locate your assigned P1 bay or luggage locker inside your member ledger.
             </p>
           </div>
 
@@ -161,7 +140,7 @@ export function SmartParking() {
               {paid ? 'Valet Complimentary' : 'Pay Parking'}
             </h4>
             <p className="text-xs text-[#e8e2d8]/60 font-sans">
-              {paid ? 'Waived for Black Tier Gor Kishan' : 'Fast automated payment via FASTag or Wallet.'}
+              {paid ? 'Complimentary perk recorded for eligible valet visits' : 'Fast automated payment via FASTag or Wallet.'}
             </p>
           </div>
 

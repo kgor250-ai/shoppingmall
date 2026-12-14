@@ -87,6 +87,28 @@ export function ProductForm({ categories, storeId, initialData = null }: { categ
         <Label htmlFor="description">Description</Label>
         <Input id="description" name="description" defaultValue={initialData?.description} />
       </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="imageUrl">Product Image URL (optional)</Label>
+          <Input id="imageUrl" name="imageUrl" placeholder="/aurelia/atelier.jpg or https://..." defaultValue={initialData?.imageUrl || ''} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="sizes">Available Sizes (comma-separated, optional)</Label>
+          <Input id="sizes" name="sizes" placeholder="S, M, L, XL" defaultValue={initialData?.sizes || ''} />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="colors">Available Colors (comma-separated, optional)</Label>
+          <Input id="colors" name="colors" placeholder="Obsidian Black, Champagne Gold" defaultValue={initialData?.colors || ''} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="specs">Specifications JSON (optional)</Label>
+          <Input id="specs" name="specs" placeholder='{"Material":"Pure Silk"}' defaultValue={initialData?.specs || ''} />
+        </div>
+      </div>
       
       {initialData && (
         <div className="space-y-2">

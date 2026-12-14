@@ -160,8 +160,8 @@ export function CinemaBookingModal({ movie, onClose }: CinemaBookingModalProps) 
               {/* Summary */}
               <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/10 text-xs font-sans space-y-1.5 text-[#e8e2d8]/75">
                 <div className="flex justify-between">
-                  <span>Guest Patron</span>
-                  <span className="text-[#fbf8f3] font-medium">Gor Kishan (Black Member #8921)</span>
+                  <span>Seat Allocation</span>
+                  <span className="text-[#fbf8f3] font-medium">Real-Time Conflict Protection</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Special Cinema Privilege</span>

@@ -28,7 +28,7 @@ export function DiningReservationModal({
   const [guests, setGuests] = useState('2 Guests')
   const [date, setDate] = useState('Today (Tonight)')
   const [timeSlot, setTimeSlot] = useState('20:00')
-  const [dietary, setDietary] = useState('Chef Tasting with Wine Pairing')
+  const [dietary, setDietary] = useState('Standard À La Carte Table (₹0 Reservation Fee)')
   const [confirmed, setConfirmed] = useState(false)
   const [reservationCode, setReservationCode] = useState('')
 
@@ -122,23 +122,23 @@ export function DiningReservationModal({
                   onChange={(e) => setDietary(e.target.value)}
                   className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-xs text-[#fbf8f3] font-sans focus:outline-none focus:border-[#c5a059]"
                 >
-                  <option value="Grand Prestige Tasting with Rare Wine Pairing" className="bg-[#121018]">
-                    Grand Prestige Tasting with Rare Wine Pairing (₹12,500 / guest)
+                  <option value="Standard À La Carte Table (₹0 Reservation Fee)" className="bg-[#121018]">
+                    Standard À La Carte Table — Complimentary (₹0 Reservation Fee)
                   </option>
-                  <option value="Autumn Truffle & Blue Lobster Degustation" className="bg-[#121018]">
-                    Autumn Truffle & Blue Lobster Degustation (₹9,800 / guest)
+                  <option value="Grand Prestige Tasting with Rare Wine Pairing" className="bg-[#121018]">
+                    Optional Chef Tasting with Wine Pairing (₹12,500 / guest on arrival)
                   </option>
                   <option value="Plant-Forward Botanical Menu" className="bg-[#121018]">
-                    Plant-Forward Botanical Menu (Vegetarian) (₹7,500 / guest)
+                    Optional Botanical Vegetarian Menu (₹3,200 / guest on arrival)
                   </option>
                 </select>
               </div>
 
-              {/* VIP Reservation Summary */}
+              {/* Reservation Summary */}
               <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/10 text-xs font-sans space-y-1.5 text-[#e8e2d8]/75">
                 <div className="flex justify-between">
-                  <span>Guest of Honor</span>
-                  <span className="text-[#fbf8f3] font-medium">Gor Kishan (Black Member #8921)</span>
+                  <span>Reservation Deposit</span>
+                  <span className="text-emerald-400 font-medium">₹0 (Complimentary Table Booking)</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Table Placement</span>

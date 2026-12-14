@@ -19,10 +19,7 @@ import {
   Smartphone,
   Wallet,
   Sparkles,
-  MapPin,
   Clock,
-  Receipt,
-  RotateCcw,
 } from 'lucide-react'
 
 export function CartCheckoutModal() {
@@ -49,13 +46,13 @@ export function CartCheckoutModal() {
 
   // Checkout Form States
   const [deliveryMethod, setDeliveryMethod] = useState<'delivery' | 'pickup'>('delivery')
-  const [fullName, setFullName] = useState('Gor Kishan')
-  const [phone, setPhone] = useState('+91 98765 43210')
-  const [address, setAddress] = useState('Suite 402, High Street Residence, Gandhinagar')
-  const [pinCode, setPinCode] = useState('382010')
+  const [fullName, setFullName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [address, setAddress] = useState('')
+  const [pinCode, setPinCode] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'wallet' | 'cod'>('upi')
   const [isProcessing, setIsProcessing] = useState(false)
-  const [confirmedOrderId, setConfirmedOrderId] = useState('')
+  const [checkoutError, setCheckoutError] = useState('')
   const [placedOrderSummary, setPlacedOrderSummary] = useState<any>(null)
 
   if (!isCartOpen) return null
@@ -75,14 +72,39 @@ export function CartCheckoutModal() {
     setCouponMessage({ text: res.message, isError: !res.success })
   }
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
+    setCheckoutError('')
     setIsProcessing(true)
-    setTimeout(() => {
-      const orderId = `AUR-${Math.floor(100000 + Math.random() * 900000)}`
-      setConfirmedOrderId(orderId)
+    try {
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: items.map((i) => ({
+            productId: i.product.id,
+            quantity: i.quantity,
+            selectedSize: i.selectedSize,
+          })),
+          customerName: fullName,
+          customerPhone: phone,
+          deliveryMethod,
+          shippingAddress:
+            deliveryMethod === 'delivery'
+              ? `${address}${pinCode ? `, PIN ${pinCode}` : ''}`.trim()
+              : 'In-Mall Concierge Pickup',
+          paymentMethod: `SANDBOX_${paymentMethod.toUpperCase()}`,
+          couponCode: appliedCoupon?.code || '',
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setCheckoutError(data.error || 'Checkout validation failed.')
+        setIsProcessing(false)
+        return
+      }
       setPlacedOrderSummary({
-        orderId,
-        date: new Date().toLocaleDateString('en-IN', {
+        orderId: data.order.orderNumber,
+        date: new Date(data.order.createdAt).toLocaleDateString('en-IN', {
           day: 'numeric',
           month: 'short',
           year: 'numeric',
@@ -90,14 +112,16 @@ export function CartCheckoutModal() {
           minute: '2-digit',
         }),
         items: [...items],
-        total: grandTotal,
+        total: data.order.total,
         deliveryMethod,
-        customerName: fullName,
+        customerName: data.order.customerName,
       })
       clearCart()
-      setIsProcessing(false)
       setStep('success')
-    }, 1200)
+    } catch {
+      setCheckoutError('Unable to reach server checkout validation.')
+    }
+    setIsProcessing(false)
   }
 
   const handleClose = () => {
@@ -451,7 +475,7 @@ export function CartCheckoutModal() {
                 {[
                   { id: 'upi', label: 'UPI / Instant QR', icon: Smartphone, desc: 'Google Pay, PhonePe, Paytm' },
                   { id: 'card', label: 'Credit / Debit Card', icon: CreditCard, desc: 'Visa, MasterCard, Amex' },
-                  { id: 'wallet', label: 'Aurelia Digital Wallet', icon: Wallet, desc: 'Balance: ₹25,000 available' },
+                  { id: 'wallet', label: 'Aurelia Digital Wallet', icon: Wallet, desc: 'Sandbox balance checkout' },
                   { id: 'cod', label: 'Pay on Delivery / Pickup', icon: ShieldCheck, desc: 'Cash, Card or QR at doorstep' },
                 ].map((pm) => {
                   const Icon = pm.icon
@@ -577,6 +601,11 @@ export function CartCheckoutModal() {
 
           {step === 'checkout' && (
             <div className="space-y-2">
+              {checkoutError && (
+                <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+                  {checkoutError}
+                </p>
+              )}
               <div className="flex gap-2">
                 <button
                   type="button"

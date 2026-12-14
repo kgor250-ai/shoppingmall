@@ -998,7 +998,7 @@ export const mall3DStores: Store3DData[] = [
     shopNumber: '2-311',
     modelPosition: [-15.5, 8.8, 0.0],
     description: 'Denim sanctuary featuring on-site Levi’s Tailor Shop for custom patches, chain stitching, hand-distressing, and bespoke monogramming.',
-    image: 'https://images.unsplash.com/photo-1542272604-780c96856592?auto=format&fit=crop&w=800&q=80',
+    image: '/aurelia/atelier.jpg',
     rating: 4.8,
     reviewCount: 410,
     hours: '10:30 AM – 09:30 PM',

@@ -55,13 +55,18 @@ model Store {
   status      String   @default("ACTIVE")
 
   // 3D & Layout properties
-  positionX Float?
-  positionY Float?
-  positionZ Float?
-  wing      String?
-  brandName String?
-  logoUrl   String?
-  shopSize  Float?
+  positionX        Float?
+  positionY        Float?
+  positionZ        Float?
+  hotspotX         Float?
+  hotspotY         Float?
+  wing             String?
+  brandName        String?
+  logoUrl          String?
+  entranceVideoUrl String?
+  interiorImageUrl String?
+  panoramaImageUrl String?
+  shopSize         Float?
 
   createdAt  DateTime           @default(now())
   updatedAt  DateTime           @updatedAt
@@ -163,18 +168,31 @@ model Category {
 }
 
 model Product {
-  id           String             @id @default(uuid())
-  storeId      String
-  categoryId   String
-  name         String
-  sku          String             @unique
-  description  String?
-  costPrice    Float
-  sellingPrice Float
-  currentStock Int                @default(0)
-  minimumStock Int                @default(5)
-  unit         String             @default("pcs")
-  status       String             @default("ACTIVE")
+  id               String             @id @default(uuid())
+  storeId          String
+  categoryId       String
+  name             String
+  slug             String?            @unique
+  sku              String             @unique
+  description      String?
+  costPrice        Float
+  sellingPrice     Float
+  mrp              Float?
+  discountPercent  Float?             @default(0)
+  currentStock     Int                @default(0)
+  minimumStock     Int                @default(5)
+  unit             String             @default("pcs")
+  imageUrl         String?
+  galleryJson      String?
+  videoUrl         String?
+  sequence360Json  String?
+  sizes            String?
+  colors           String?
+  material         String?
+  careInstructions String?
+  collectionName   String?
+  specs            String?
+  status           String             @default("ACTIVE")
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
   category     Category           @relation(fields: [categoryId], references: [id])
@@ -273,4 +291,169 @@ model AuditLog {
   recordId    String?
   description String
   createdAt   DateTime @default(now())
+}
+
+model MallAsset {
+  id           String   @id @default(uuid())
+  scope        String   // "MALL" | "FLOOR" | "STORE" | "PRODUCT"
+  refId        String   // "global" | floor code | storeId | productId
+  assetType    String   // "MALL_IMAGE" | "FLOOR_IMAGE" | "ENTRANCE_IMAGE" | "INTERIOR_IMAGE" | "VIDEO" | "CHARACTER_IMAGE" | "PRODUCT_IMAGE" | "PANORAMA_IMAGE" | "FALLBACK"
+  title        String
+  url          String
+  posterUrl    String?
+  altText      String?
+  angle        String?
+  displayOrder Int      @default(0)
+  licenseInfo  String?
+  metadataJson String?
+  isActive     Boolean  @default(true)
+  createdBy    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([scope, refId])
+}
+
+model TableReservation {
+  id              String   @id @default(uuid())
+  bookingCode     String   @unique
+  restaurantId    String
+  restaurantName  String
+  tableCode       String
+  seatingArea     String
+  capacity        Int
+  date            String
+  timeSlot        String
+  guestCount      Int
+  customerName    String
+  customerPhone   String?
+  customerEmail   String?
+  userId          String?
+  specialRequests String?
+  packagePrice    Float    @default(0)
+  status          String   @default("CONFIRMED")
+  createdAt       DateTime @default(now())
+
+  @@unique([restaurantId, tableCode, date, timeSlot])
+  @@index([userId])
+}
+
+model CinemaBooking {
+  id           String             @id @default(uuid())
+  bookingCode  String             @unique
+  movieId      String
+  movieTitle   String
+  screen       String
+  showDate     String
+  showTime     String
+  seatCategory String
+  seatCodes    String
+  totalAmount  Float
+  customerName String
+  customerEmail String?
+  userId       String?
+  status       String             @default("CONFIRMED")
+  createdAt    DateTime           @default(now())
+  seats        CinemaBookedSeat[]
+
+  @@index([userId])
+}
+
+model CinemaBookedSeat {
+  id        String        @id @default(uuid())
+  bookingId String
+  movieId   String
+  screen    String
+  showDate  String
+  showTime  String
+  seatCode  String
+  createdAt DateTime      @default(now())
+  booking   CinemaBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([screen, showDate, showTime, seatCode])
+}
+
+model GamingReservation {
+  id              String   @id @default(uuid())
+  bookingCode     String   @unique
+  activityId      String
+  activityName    String
+  date            String
+  timeSlot        String
+  participants    Int
+  durationMinutes Int
+  totalAmount     Float
+  customerName    String
+  customerEmail   String?
+  userId          String?
+  status          String   @default("CONFIRMED")
+  createdAt       DateTime @default(now())
+
+  @@index([activityId, date, timeSlot])
+}
+
+model ParkingReservation {
+  id                  String   @id @default(uuid())
+  bookingCode         String   @unique
+  serviceType         String   // "PARKING" | "VALET" | "LUGGAGE"
+  floorCode           String
+  spaceCode           String
+  vehicleType         String?
+  vehicleNumberMasked String?
+  luggageSize         String?
+  luggageCount        Int?
+  startDate           String
+  durationHours       Int
+  totalAmount         Float
+  customerName        String
+  userId              String?
+  status              String   @default("CONFIRMED")
+  createdAt           DateTime @default(now())
+
+  @@unique([floorCode, spaceCode, startDate, serviceType])
+  @@index([userId])
+}
+
+model MallOrder {
+  id              String   @id @default(uuid())
+  orderNumber     String   @unique
+  userId          String?
+  customerName    String
+  customerPhone   String
+  customerEmail   String?
+  deliveryMethod  String
+  shippingAddress String?
+  paymentMethod   String
+  paymentStatus   String   @default("PAID_SANDBOX")
+  paymentRef      String?
+  subtotal        Float
+  discount        Float    @default(0)
+  tax             Float    @default(0)
+  deliveryFee     Float    @default(0)
+  total           Float
+  itemsJson       String
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+}
+
+model SavedOutfit {
+  id           String   @id @default(uuid())
+  userId       String
+  title        String
+  modelId      String
+  garmentsJson String
+  totalPrice   Float
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+}
+
+model WishlistItem {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
 }

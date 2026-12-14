@@ -1,18 +1,12 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   X,
   CreditCard,
   QrCode,
   Sparkles,
-  ArrowUpRight,
-  ArrowDownLeft,
   Gift,
-  CheckCircle,
-  Copy,
-  Shield,
-  Smartphone,
 } from 'lucide-react'
 
 interface DigitalWalletModalProps {
@@ -21,35 +15,38 @@ interface DigitalWalletModalProps {
 }
 
 export function DigitalWalletModal({ isOpen, onClose }: DigitalWalletModalProps) {
-  const [activeTab, setActiveTab] = useState<'pass' | 'coupons' | 'history'>('pass')
   const [redeemed, setRedeemed] = useState(false)
   const [scanPayOpen, setScanPayOpen] = useState(false)
+  const [liveOrders, setLiveOrders] = useState<Array<{ id: string; orderNumber: string; total: number; createdAt: string }>>([])
+  const [memberEmail, setMemberEmail] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!isOpen) return
+    fetch('/api/account')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.authenticated && d.user) {
+          setMemberEmail(d.user.email)
+          setLiveOrders(Array.isArray(d.orders) ? d.orders : [])
+        } else {
+          setMemberEmail(null)
+          setLiveOrders([])
+        }
+      })
+      .catch(() => {})
+  }, [isOpen])
 
   if (!isOpen) return null
 
-  const transactions = [
-    {
-      id: 'tx-1',
-      title: "L'Écrin Céleste — Tasting Dinner",
-      date: '02 Oct 2026',
-      points: '+420 pts',
-      amount: '₹42,000',
-    },
-    {
-      id: 'tx-2',
-      title: 'Boucheron Paris — Quatre Ring Deposit',
-      date: '28 Sep 2026',
-      points: '+2,400 pts',
-      amount: '₹2,40,000',
-    },
-    {
-      id: 'tx-3',
-      title: 'AURELIA Rewards Concierge Redemption',
-      date: '15 Sep 2026',
-      points: '-5,000 pts',
-      amount: '₹5,000 Credit',
-    },
-  ]
+  const totalSpent = liveOrders.reduce((s, o) => s + Number(o.total || 0), 0)
+  const computedPoints = Math.floor(totalSpent / 100)
+  const transactions = liveOrders.map((o) => ({
+    id: o.id,
+    title: `Verified Order #${o.orderNumber}`,
+    date: new Date(o.createdAt).toLocaleDateString('en-IN'),
+    points: `+${Math.floor(o.total / 100)} pts`,
+    amount: `₹${o.total.toLocaleString('en-IN')}`,
+  }))
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6 bg-black/85 backdrop-blur-2xl animate-fade-in overflow-y-auto">
@@ -90,13 +87,14 @@ export function DigitalWalletModal({ isOpen, onClose }: DigitalWalletModalProps)
 
             <div className="mb-6">
               <span className="text-[10px] uppercase tracking-widest text-[#e8e2d8]/60 font-sans block mb-1">
-                Available Rewards Balance
+                {memberEmail ? `Verified Rewards (${memberEmail})` : 'Sign in to Accrue Rewards'}
               </span>
               <div className="font-serif text-4xl text-[#fbf8f3] font-light">
-                24,850 <span className="text-sm font-sans text-[#c5a059] font-medium">PTS</span>
+                {computedPoints.toLocaleString('en-IN')}{' '}
+                <span className="text-sm font-sans text-[#c5a059] font-medium">PTS</span>
               </div>
               <p className="text-xs text-[#e8e2d8]/60 font-sans mt-1">
-                Equivalent credit: <span className="text-white font-medium">₹24,850</span> redeemable instantly at all 180+ boutiques.
+                Calculated strictly from verified orders in your account ledger (1 pt per ₹100 spent).
               </p>
             </div>
 

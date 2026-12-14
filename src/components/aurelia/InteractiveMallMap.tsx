@@ -1,51 +1,39 @@
 'use client'
 
-import React, { useState, useMemo } from 'react'
-import dynamic from 'next/dynamic'
+import React, { useState, useMemo, useEffect } from 'react'
+import Link from 'next/link'
 import {
   Search,
   MapPin,
   Store,
   Compass,
-  Star,
-  ArrowRight,
   ChevronRight,
   SlidersHorizontal,
   Navigation,
   Clock,
-  Sparkles,
-  ShoppingBag,
   Layers,
   X,
   CheckCircle2,
   Footprints,
+  Star,
+  ShoppingBag,
 } from 'lucide-react'
 import {
-  mall3DStores,
   Store3DData,
   calculateMallRoute,
-  NavigationRoute,
   mallLandmarks,
 } from '@/data/mall3dData'
-import { getMall3DData } from '@/actions/mallLayout'
+import {
+  DbProductItem,
+  MALL_FLOORS,
+  STORE_ID_ALIASES,
+  buildCanonicalArchitecturalStores,
+  normalizeFloorCode,
+} from '@/data/mallCanonical'
+import { ManagedAssetRecord } from '@/lib/assets'
 import { RealisticMallArchitecturalView } from './RealisticMallArchitecturalView'
 import { BrandLogoBadge } from './BrandLogoBadge'
 import { allStores } from '@/data/stores'
-
-// Dynamically import 3D WebGL Canvas
-const Mall3DScene = dynamic(() => import('./Mall3DScene'), {
-  ssr: false,
-  loading: () => (
-    <div className="w-full h-full min-h-[500px] flex items-center justify-center bg-[#07070a]">
-      <div className="flex flex-col items-center gap-3">
-        <div className="h-8 w-8 border-2 border-[#c5a059] border-t-transparent rounded-full animate-spin" />
-        <span className="text-xs text-[#c5a059] uppercase tracking-widest font-serif">
-          Loading 3D Architectural Model...
-        </span>
-      </div>
-    </div>
-  ),
-})
 
 export interface InteractiveMallMapProps {
   onSelectStoreDetails?: (store: any) => void
@@ -62,437 +50,47 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
   )
 
   const [dbStores, setDbStores] = useState<Store3DData[]>([])
-  const [dbFloors, setDbFloors] = useState<any[]>([])
+  const [dbProducts, setDbProducts] = useState<DbProductItem[]>([])
+  const [dbAssets, setDbAssets] = useState<ManagedAssetRecord[]>([])
 
-  React.useEffect(() => {
-    getMall3DData().then((res) => {
-      if (res.stores && res.floors) {
-        setDbStores(res.stores)
-        setDbFloors(res.floors)
-      }
-    })
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/mall/explore')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        if (cancelled || !res) return
+        if (Array.isArray(res.stores)) setDbStores(res.stores)
+        if (Array.isArray(res.products)) setDbProducts(res.products)
+        if (Array.isArray(res.assets)) setDbAssets(res.assets)
+      })
+      .catch(() => {
+        // Canonical stores continue to work seamlessly
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
-  // Standard Ground Floor curated brands matching the reference screenshot exactly
-  const curatedMallStores: Store3DData[] = useMemo(() => {
-    const list: Store3DData[] = [
-      // Ground Floor
-      {
-        id: 'zara-flagship',
-        name: 'Zara',
-        category: 'FASHION',
-        floorId: 'G',
-        wing: 'East Wing',
-        shopNumber: 'G-12',
-        modelPosition: [-11, 0.4, 9.8],
-        description: 'Contemporary European runway fashion, updated twice weekly.',
-        image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&q=80',
-        rating: 4.5,
-        reviewCount: 1200,
-        hours: '10:00 AM – 10:00 PM',
-        currentOffers: ['Mid-Season Private Sale: Up to 30% off'],
-        tags: ['Fashion', 'Women', 'Men'],
-      },
-      {
-        id: 'hm-flagship',
-        name: 'H&M',
-        category: 'FASHION',
-        floorId: 'G',
-        wing: 'East Wing',
-        shopNumber: 'G-14',
-        modelPosition: [-5.5, 0.4, 9.8],
-        description: 'Fashion and quality at the best price in a sustainable way.',
-        image: 'https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=800&q=80',
-        rating: 4.5,
-        reviewCount: 950,
-        hours: '10:00 AM – 10:00 PM',
-        currentOffers: ['15% off with in-store garment recycling'],
-        tags: ['Fashion', 'Casual'],
-      },
-      {
-        id: 'levis-store',
-        name: "Levi's",
-        category: 'FASHION',
-        floorId: 'G',
-        wing: 'East Wing',
-        shopNumber: 'G-18',
-        modelPosition: [0, 0.4, 9.8],
-        description: 'Home of authentic 501 original denim and tailor shop.',
-        image: 'https://images.unsplash.com/photo-1542272604-780c96856592?auto=format&fit=crop&w=800&q=80',
-        rating: 4.6,
-        reviewCount: 850,
-        hours: '10:00 AM – 10:00 PM',
-        currentOffers: ['Complimentary custom patch embroidery'],
-        tags: ['Fashion', 'Denim'],
-      },
-      {
-        id: 'lifestyle-store',
-        name: 'Lifestyle',
-        category: 'FASHION',
-        floorId: 'G',
-        wing: 'West Wing',
-        shopNumber: 'G-21',
-        modelPosition: [5.5, 0.4, 9.8],
-        description: 'Leading fashion destination showcasing global brands and footwear.',
-        image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=800&q=80',
-        rating: 4.4,
-        reviewCount: 720,
-        hours: '10:00 AM – 10:00 PM',
-        currentOffers: ['Flat 20% privilege on purchase above ₹3,999'],
-        tags: ['Fashion', 'Multi-Brand'],
-      },
-      {
-        id: 'westside-store',
-        name: 'Westside',
-        category: 'FASHION',
-        floorId: 'G',
-        wing: 'West Wing',
-        shopNumber: 'G-23',
-        modelPosition: [11, 0.4, 9.8],
-        description: 'Contemporary apparel, Studio West cosmetics, and footwear.',
-        image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80',
-        rating: 4.3,
-        reviewCount: 640,
-        hours: '10:00 AM – 10:00 PM',
-        currentOffers: ['Club West double points on new arrivals'],
-        tags: ['Fashion', 'Apparel'],
-      },
-      {
-        id: 'mcdonalds',
-        name: "McDonald's",
-        category: 'DINING',
-        floorId: 'G',
-        wing: 'West Wing',
-        shopNumber: 'G-05',
-        modelPosition: [-16, 0.4, 6],
-        description: "World's favorite burgers and McCafé artisanal beverages.",
-        image: 'https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=800&q=80',
-        rating: 4.6,
-        reviewCount: 1400,
-        hours: '08:00 AM – 11:30 PM',
-        currentOffers: ['McCafé artisanal pastry combo at ₹299'],
-        tags: ['Food', 'Quick Service'],
-      },
-      {
-        id: 'starbucks-reserve',
-        name: 'Starbucks',
-        category: 'DINING',
-        floorId: 'G',
-        wing: 'East Wing',
-        shopNumber: 'G-07',
-        modelPosition: [8.5, 0.4, 6],
-        description: 'Small-lot Reserve coffees, cold brew flights, and fresh bakery.',
-        image: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=800&q=80',
-        rating: 4.8,
-        reviewCount: 1100,
-        hours: '08:00 AM – 11:00 PM',
-        currentOffers: ['Gold Member double stars on Nitro Reserve'],
-        tags: ['Food & Beverages', 'Coffee'],
-      },
-      {
-        id: 'croma-electronics',
-        name: 'Croma',
-        category: 'ELECTRONICS',
-        floorId: 'G',
-        wing: 'East Wing',
-        shopNumber: 'G-32',
-        modelPosition: [12, 0.4, 6],
-        description: 'Premium tech megastore with audio pods, laptops, and appliances.',
-        image: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=800&q=80',
-        rating: 4.6,
-        reviewCount: 680,
-        hours: '10:00 AM – 10:00 PM',
-        currentOffers: ['Up to ₹5,000 instant bank cashback'],
-        tags: ['Electronics', 'Tech'],
-      },
-
-      // Level 1
-      {
-        id: 'samsung-experience',
-        name: 'Samsung',
-        category: 'ELECTRONICS',
-        floorId: '1',
-        wing: 'West Wing',
-        shopNumber: '1-04',
-        modelPosition: [-16, 4.6, 6],
-        description: 'Discover Galaxy AI, Z Fold6, and Neo QLED 8K displays.',
-        image: 'https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=800&q=80',
-        rating: 4.8,
-        reviewCount: 760,
-        hours: '10:00 AM – 10:00 PM',
-        currentOffers: ['Galaxy AI Masterclass voucher worth ₹2,500'],
-        tags: ['Electronics', 'Galaxy'],
-      },
-      {
-        id: 'apple-flagship',
-        name: 'Apple',
-        category: 'ELECTRONICS',
-        floorId: '1',
-        wing: 'North Wing',
-        shopNumber: '1-08',
-        modelPosition: [0, 4.6, 6],
-        description: 'Architectural glass flagship with Genius Bar and Today at Apple.',
-        image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02560?auto=format&fit=crop&w=800&q=80',
-        rating: 4.9,
-        reviewCount: 2100,
-        hours: '10:00 AM – 10:00 PM',
-        currentOffers: ['Trade-in credit up to ₹65,000'],
-        tags: ['Electronics', 'Apple'],
-      },
-      {
-        id: 'sephora-flagship',
-        name: 'Sephora',
-        category: 'BEAUTY',
-        floorId: '1',
-        wing: 'East Wing',
-        shopNumber: '1-12',
-        modelPosition: [11, 4.6, 6],
-        description: 'Prestige cosmetics, skincare, and custom Beauty Studio sessions.',
-        image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=800&q=80',
-        rating: 4.9,
-        reviewCount: 1100,
-        hours: '10:00 AM – 10:00 PM',
-        currentOffers: ['Complimentary 15-minute express makeover'],
-        tags: ['Beauty', 'Cosmetics'],
-      },
-      {
-        id: 'the-body-shop',
-        name: 'The Body Shop',
-        category: 'BEAUTY',
-        floorId: '1',
-        wing: 'East Wing',
-        shopNumber: '1-16',
-        modelPosition: [16.5, 4.6, 6],
-        description: 'Cruelty-free botanical skincare, body butters, and refills.',
-        image: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=800&q=80',
-        rating: 4.7,
-        reviewCount: 510,
-        hours: '10:00 AM – 10:00 PM',
-        currentOffers: ['Buy 2 Get 1 Free on Body Butter collections'],
-        tags: ['Beauty', 'Skincare'],
-      },
-
-      // Level 2
-      {
-        id: 'tommy-hilfiger',
-        name: 'Tommy Hilfiger',
-        category: 'FASHION',
-        floorId: '2',
-        wing: 'Central Atrium',
-        shopNumber: '2-04',
-        modelPosition: [-2, 8.8, 6],
-        description: 'Classic American preppy styling, blazers, and heritage rugby shirts.',
-        image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80',
-        rating: 4.7,
-        reviewCount: 430,
-        hours: '10:00 AM – 10:00 PM',
-        currentOffers: ['Flat 20% off on purchase of 2 heritage shirts'],
-        tags: ['Fashion', 'Preppy'],
-      },
-      {
-        id: 'nykaa-luxe',
-        name: 'Nykaa Luxe',
-        category: 'BEAUTY',
-        floorId: '2',
-        wing: 'East Wing',
-        shopNumber: '2-12',
-        modelPosition: [16.5, 8.8, 6],
-        description: 'Global luxury beauty house presenting MAC, Clinique, and Estée Lauder.',
-        image: 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=800&q=80',
-        rating: 4.8,
-        reviewCount: 620,
-        hours: '10:00 AM – 10:00 PM',
-        currentOffers: ['Free full-sized lipstick with ₹3,500 purchase'],
-        tags: ['Beauty', 'Fragrance'],
-      },
-
-      // Level 3
-      {
-        id: 'pvr-cinemas',
-        name: 'PVR INOX Insignia',
-        category: 'ENTERTAINMENT',
-        floorId: '3',
-        wing: 'Central Atrium',
-        shopNumber: '3-02',
-        modelPosition: [-4, 13, 6],
-        description: 'Ultra-exclusive 7-star cinematic retreat with butler dining.',
-        image: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=80',
-        rating: 4.9,
-        reviewCount: 1890,
-        hours: '09:00 AM – 01:30 AM',
-        currentOffers: ['Insignia Gourmet Combo for ₹650'],
-        tags: ['Entertainment', 'Cinema'],
-      },
-      {
-        id: 'game-zone',
-        name: 'Gaming Zone',
-        category: 'ENTERTAINMENT',
-        floorId: '3',
-        wing: 'East Wing',
-        shopNumber: '3-06',
-        modelPosition: [6, 13, 6],
-        description: 'Motion racing simulators, VR escape quests, and retro arcade.',
-        image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=80',
-        rating: 4.8,
-        reviewCount: 940,
-        hours: '11:00 AM – 11:30 PM',
-        currentOffers: ['Load ₹2,000 get ₹1,000 bonus credits'],
-        tags: ['Entertainment', 'VR Arcade'],
-      },
-      {
-        id: 'kids-play-zone',
-        name: 'Kids Play Zone',
-        category: 'ENTERTAINMENT',
-        floorId: '3',
-        wing: 'East Wing',
-        shopNumber: '3-10',
-        modelPosition: [16, 13, 6],
-        description: 'Multi-level soft playground, foam pits, and slides.',
-        image: 'https://images.unsplash.com/photo-1566454544259-f4b94c3d758c?auto=format&fit=crop&w=800&q=80',
-        rating: 4.7,
-        reviewCount: 780,
-        hours: '10:00 AM – 10:00 PM',
-        currentOffers: ['2-hour play pass at ₹799 with grip socks'],
-        tags: ['Entertainment', 'Kids'],
-      },
-      {
-        id: 'atrium-cafe',
-        name: 'The Atrium Café',
-        category: 'DINING',
-        floorId: '3',
-        wing: 'West Wing',
-        shopNumber: '3-14',
-        modelPosition: [-16, 13, 6],
-        description: 'Rooftop terrace overlooking the central atrium with specialty brews.',
-        image: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=800&q=80',
-        rating: 4.8,
-        reviewCount: 560,
-        hours: '09:00 AM – 11:00 PM',
-        currentOffers: ['Sunset High Tea set for two at ₹1,499'],
-        tags: ['Dining', 'Terrace'],
-      },
-      {
-        id: 'food-court',
-        name: 'Food Court',
-        category: 'DINING',
-        floorId: '3',
-        wing: 'East Wing',
-        shopNumber: '3-22',
-        modelPosition: [16, 0.4, 6],
-        description: 'Vibrant dining destination housing over 20 artisanal food kitchens.',
-        image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80',
-        rating: 4.7,
-        reviewCount: 1420,
-        hours: '10:00 AM – 11:00 PM',
-        currentOffers: ['Happy Hours 4 PM - 7 PM: 15% off'],
-        tags: ['Food', 'Food Court'],
-      },
-
-      // Level P1
-      {
-        id: 'vip-valet-lounge',
-        name: 'Aurelia VIP Valet Lounge',
-        tagline: 'Private reception, key return, and vehicle retrieval.',
-        category: 'SERVICE',
-        floorId: 'P1',
-        wing: 'Central Atrium',
-        shopNumber: 'P1-V01',
-        modelPosition: [-8.0, -3.5, 2.0],
-        description: 'Executive arrival lounge with Italian espresso bar, key holding, and dedicated private chauffeur dispatch.',
-        image: 'https://images.unsplash.com/photo-1590674899484-d5640e854abe?auto=format&fit=crop&w=800&q=80',
-        rating: 4.9,
-        reviewCount: 680,
-        hours: '24 Hours',
-        currentOffers: ['Complimentary first 2 hours valet for Aurelia Black members'],
-        tags: ['Valet', 'VIP Lounge', 'Concierge'],
-      },
-      {
-        id: 'ev-supercharger-hub',
-        name: 'Aurelia EV Supercharger Hub',
-        tagline: 'Ultra-fast 250kW charging for Tesla and luxury EVs.',
-        category: 'SERVICE',
-        floorId: 'P1',
-        wing: 'East Wing',
-        shopNumber: 'P1-EV04',
-        modelPosition: [8.0, -3.5, 2.0],
-        description: 'State-of-the-art charging hub with 16 ultra-fast bays supporting all EV platforms.',
-        image: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=800&q=80',
-        rating: 4.8,
-        reviewCount: 420,
-        hours: '24 Hours',
-        currentOffers: ['Free charging voucher with boutique shopping invoice > ₹5,000'],
-        tags: ['EV Charging', 'Tesla', 'Clean Tech'],
-      },
-      {
-        id: 'prestige-car-spa',
-        name: 'Prestige Auto Spa & Detailing',
-        tagline: 'Ceramic paint protection, steam wash, and bespoke car care.',
-        category: 'SERVICE',
-        floorId: 'P1',
-        wing: 'West Wing',
-        shopNumber: 'P1-S08',
-        modelPosition: [0.0, -3.5, -4.0],
-        description: 'Artisanal vehicle detailing using biodegradable nano-coating and interior purification.',
-        image: 'https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?auto=format&fit=crop&w=800&q=80',
-        rating: 4.7,
-        reviewCount: 310,
-        hours: '09:00 AM – 10:00 PM',
-        currentOffers: ['20% privilege off complete ceramic quartz treatment'],
-        tags: ['Car Detailing', 'Steam Wash'],
-      },
-
-      // Level P2
-      {
-        id: 'long-stay-valet',
-        name: 'Secure Long-Stay Valet',
-        tagline: 'Monitored underground bays with 24/7 security & battery tender.',
-        category: 'SERVICE',
-        floorId: 'P2',
-        wing: 'West Wing',
-        shopNumber: 'P2-L01',
-        modelPosition: [-6.0, -7.0, 2.0],
-        description: 'Long-duration secure parking facility with individual climate control and CCTV escort.',
-        image: 'https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=800&q=80',
-        rating: 4.8,
-        reviewCount: 290,
-        hours: '24 Hours',
-        currentOffers: ['Flat weekend overnight rate of ₹499'],
-        tags: ['Long Stay', 'Secure Parking'],
-      },
-      {
-        id: 'porter-luggage-vault',
-        name: 'Porter & Luggage Vault',
-        tagline: 'High-security luggage lockers and direct hotel porter transfer.',
-        category: 'SERVICE',
-        floorId: 'P2',
-        wing: 'Central Atrium',
-        shopNumber: 'P2-V02',
-        modelPosition: [6.0, -7.0, 2.0],
-        description: 'Convenient bag drop and direct porter service transferring shopping bags between car and boutique.',
-        image: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=800&q=80',
-        rating: 4.6,
-        reviewCount: 180,
-        hours: '08:00 AM – 11:00 PM',
-        currentOffers: ['Complimentary bag holding with any dining or cinema booking'],
-        tags: ['Luggage Storage', 'Porter'],
-      },
-    ]
-
-    return list
+  const canonicalMallStores: Store3DData[] = useMemo(() => {
+    return buildCanonicalArchitecturalStores()
   }, [])
 
   const combinedStores = useMemo(() => {
-    const merged = [...curatedMallStores]
+    const merged = [...canonicalMallStores]
     for (const dbStore of dbStores) {
-      if (!merged.find((s) => s.id === dbStore.id)) {
-        merged.push(dbStore as any)
+      if (!merged.find((s) => s.id === dbStore.id || s.shopNumber === dbStore.shopNumber)) {
+        merged.push({
+          ...dbStore,
+          floorId: normalizeFloorCode(dbStore.floorId),
+        })
       }
     }
     return merged
-  }, [curatedMallStores, dbStores])
+  }, [canonicalMallStores, dbStores])
 
-  // Initialize selectedStore with Zara (from screenshot)
-  const [selectedStore, setSelectedStore] = useState<Store3DData | null>(curatedMallStores[0])
+  const [selectedStore, setSelectedStore] = useState<Store3DData | null>(
+    () => canonicalMallStores.find((s) => s.id === 'zara-flagship') || canonicalMallStores[0] || null
+  )
 
   // Filter stores on currently selected floor & search query
   const displayedFloorStores = useMemo(() => {
@@ -501,7 +99,8 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
       const matchSearch =
         !searchQuery ||
         s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.category.toLowerCase().includes(searchQuery.toLowerCase())
+        s.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        s.shopNumber.toLowerCase().includes(searchQuery.toLowerCase())
       const matchCategory =
         !selectedCategory ||
         s.category.toUpperCase() === selectedCategory.toUpperCase()
@@ -509,8 +108,41 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
     })
   }, [combinedStores, selectedFloor, searchQuery, selectedCategory])
 
+  const handleSelectFloorChange = (nextFloor: string) => {
+    setSelectedFloor(nextFloor)
+    setEnteredStore(null)
+    const nextList = combinedStores.filter((s) => {
+      const matchFloor = nextFloor === 'ALL' || s.floorId === nextFloor
+      const matchSearch =
+        !searchQuery ||
+        s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        s.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        s.shopNumber.toLowerCase().includes(searchQuery.toLowerCase())
+      const matchCategory =
+        !selectedCategory || s.category.toUpperCase() === selectedCategory.toUpperCase()
+      return matchFloor && matchSearch && matchCategory
+    })
+    if (nextList.length > 0 && (!selectedStore || !nextList.some((s) => s.id === selectedStore.id))) {
+      setSelectedStore(nextList[0])
+    }
+  }
+
+  const handleSelectStoreFromSidebar = (store: Store3DData) => {
+    setSelectedStore(store)
+    // If user picks a basement store while on upper view, switch to that basement deck cleanly
+    if (
+      (store.floorId === 'P1' || store.floorId === 'P2') &&
+      selectedFloor !== store.floorId
+    ) {
+      setSelectedFloor(store.floorId)
+    }
+  }
+
   const handleOpenStoreModal = (store: Store3DData) => {
-    const originalStore = allStores.find((s) => s.id === store.id) || {
+    const aliases = STORE_ID_ALIASES[store.id] || [store.id]
+    const originalStore = allStores.find(
+      (s) => aliases.includes(s.id) || s.name.toLowerCase() === store.name.toLowerCase()
+    ) || {
       id: store.id,
       name: store.name,
       tagline: store.tagline || '',
@@ -518,9 +150,9 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
       floor: `Level ${store.floorId} · ${store.wing}`,
       hours: store.hours || '10:00 AM – 10:00 PM',
       image: store.image,
-      description: store.description || 'Welcome to our premium boutique.',
+      description: store.description || 'Welcome to our boutique.',
       rating: store.rating || 4.5,
-      reviewCount: store.reviewCount || 1200,
+      reviewCount: store.reviewCount || 0,
       currentOffers: store.currentOffers || [],
       similarBrands: [],
     }
@@ -531,16 +163,19 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
   }
 
   const handleEnterShop = (store: Store3DData) => {
-    setEnteredStore(store)
     setSelectedStore(store)
+    setEnteredStore(store)
   }
 
   const handleExitShop = () => {
     setEnteredStore(null)
   }
 
-  // Active store for right panel
-  const activeDetailStore = selectedStore || displayedFloorStores[0] || curatedMallStores[0]
+  // Active store for right panel (always respects current floor list)
+  const activeDetailStore =
+    (selectedStore && displayedFloorStores.some((s) => s.id === selectedStore.id)
+      ? selectedStore
+      : displayedFloorStores[0]) || null
 
   const [navStepIndex, setNavStepIndex] = useState<number>(0)
   const [navIsRunning, setNavIsRunning] = useState<boolean>(false)
@@ -572,10 +207,10 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
               {/* Header Title */}
               <div className="mb-5">
                 <h2 className="font-serif text-lg sm:text-xl text-[#c5a059] font-medium tracking-wide uppercase">
-                  INTERACTIVE 3D MAP
+                  INTERACTIVE MALL EXPLORER
                 </h2>
                 <p className="text-xs text-white/50 mt-1 leading-relaxed">
-                  Explore our mall and find your favorite stores, restaurants and services across all levels.
+                  Explore Aurelia in cinematic 2.5D across all retail levels, dining terraces, and subterranean valet decks.
                 </p>
               </div>
 
@@ -646,7 +281,7 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
                     return (
                       <div
                         key={store.id}
-                        onClick={() => setSelectedStore(store)}
+                        onClick={() => handleSelectStoreFromSidebar(store)}
                         className={`p-2.5 rounded-xl border flex items-center justify-between gap-3 cursor-pointer transition-all ${
                           isSelected
                             ? 'bg-white/10 border-[#c5a059] shadow-md scale-[1.01]'
@@ -660,7 +295,7 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
                               {store.name}
                             </h5>
                             <p className="text-[10px] text-white/40 truncate mt-0.5">
-                              {store.category} · {store.shopNumber}
+                              {store.category} · {store.shopNumber} ({store.floorId === 'G' ? 'Ground' : store.floorId})
                             </p>
                           </div>
                         </div>
@@ -686,41 +321,45 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
               <div className="flex items-center gap-1.5 flex-1 justify-end overflow-x-auto scrollbar-none">
                 {[
                   { id: 'ALL', label: 'All Levels' },
-                  { id: '3', label: 'Level 3' },
-                  { id: '2', label: 'Level 2' },
-                  { id: '1', label: 'Level 1' },
-                  { id: 'G', label: 'Ground' },
-                  { id: 'P1', label: 'P1 Valet' },
-                  { id: 'P2', label: 'P2 Parking' },
+                  ...MALL_FLOORS.map((f) => ({ id: f.code, label: f.label })),
                 ].map((fl) => {
                   const isActive = selectedFloor === fl.id
+                  const countForFloor =
+                    fl.id === 'ALL'
+                      ? combinedStores.length
+                      : combinedStores.filter((s) => s.floorId === fl.id).length
                   return (
                     <button
                       key={fl.id}
-                      onClick={() => setSelectedFloor(fl.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-sans font-semibold transition-all shrink-0 cursor-pointer ${
+                      onClick={() => handleSelectFloorChange(fl.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-sans font-semibold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
                         isActive
                           ? 'bg-gradient-to-r from-[#d4af37] to-[#c5a059] text-[#0a0a0c] font-bold shadow-[0_0_15px_rgba(197,160,89,0.5)] scale-[1.02]'
                           : 'bg-white/[0.03] text-white/70 hover:text-white hover:bg-white/[0.08] border border-white/5'
                       }`}
                     >
                       <span>{fl.label}</span>
+                      <span className={`text-[9px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-black/20 text-black' : 'bg-white/10 text-white/50'}`}>
+                        {countForFloor}
+                      </span>
                     </button>
                   )
                 })}
               </div>
             </div>
 
-            <div className="bg-[#060609]/90 rounded-2xl shadow-2xl border border-white/10 h-[640px] xl:h-[680px] relative overflow-hidden flex flex-col backdrop-blur-md">
+            <div className="bg-[#060609]/90 rounded-2xl shadow-2xl border border-white/10 h-[540px] sm:h-[620px] xl:h-[680px] relative overflow-hidden flex flex-col backdrop-blur-md">
               <div className="flex-1 w-full h-full relative">
                 <RealisticMallArchitecturalView
                   selectedFloor={selectedFloor}
-                  onSelectFloor={(floor) => setSelectedFloor(floor)}
+                  onSelectFloor={handleSelectFloorChange}
                   selectedCategory={selectedCategory}
                   onClearCategory={() => setSelectedCategory(null)}
-                  selectedStore={selectedStore}
+                  selectedStore={activeDetailStore}
                   onSelectStore={(store) => setSelectedStore(store)}
                   combinedStores={combinedStores}
+                  dbProducts={dbProducts}
+                  dbAssets={dbAssets}
                   onOpenStoreModal={handleOpenStoreModal}
                   onEnterStore={handleEnterShop}
                   enteredStore={enteredStore}
@@ -785,23 +424,21 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
                   <div className="flex items-center gap-2.5">
                     <Star className="h-4 w-4 text-[#c5a059] fill-[#c5a059] shrink-0" />
                     <span>
-                      {activeDetailStore.rating || 4.5} (
-                      {activeDetailStore.reviewCount
-                        ? `${(activeDetailStore.reviewCount / 1000).toFixed(1)}k`
-                        : '1.2k'}{' '}
-                      reviews)
+                      {activeDetailStore.reviewCount > 0
+                        ? `${activeDetailStore.rating} (${activeDetailStore.reviewCount >= 1000 ? `${(activeDetailStore.reviewCount / 1000).toFixed(1)}k` : activeDetailStore.reviewCount} reviews)`
+                        : 'Verified Aurelia Tenant'}
                     </span>
                   </div>
                 </div>
 
-                {/* Dual Action Buttons: Enter 3D Boutique & View Products */}
+                {/* Dual Action Buttons: Explore Store & View Products */}
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
                     onClick={() => handleEnterShop(activeDetailStore)}
                     className="py-3 px-2 rounded-xl bg-gradient-to-r from-[#d4af37] via-[#c5a059] to-[#b38e42] text-[#0a0a0c] font-bold text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(197,160,89,0.4)] hover:shadow-[0_0_30px_rgba(197,160,89,0.7)] transition-all hover:scale-[1.02] cursor-pointer"
                   >
                     <Store className="h-3.5 w-3.5 shrink-0" />
-                    <span>Enter 3D Shop</span>
+                    <span>Explore Store</span>
                   </button>
 
                   <button
@@ -812,6 +449,12 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
                     <span>View Products</span>
                   </button>
                 </div>
+                <Link
+                  href={`/stores/${activeDetailStore.id}`}
+                  className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-black/40 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#e2c285] transition hover:border-[#c5a059]"
+                >
+                  Open Dedicated Store Route <ChevronRight className="h-3 w-3" />
+                </Link>
               </div>
             )}
 
@@ -879,7 +522,7 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
             {/* 3. Find Your Way Card */}
             <div
               onClick={() => {
-                if (selectedStore) setIsNavigating(true)
+                if (activeDetailStore) setIsNavigating(true)
               }}
               className="bg-[#0d0c12]/95 border border-white/10 rounded-2xl p-3.5 shadow-2xl backdrop-blur-xl flex items-center gap-3.5 cursor-pointer hover:border-[#c5a059]/50 transition-all group"
             >

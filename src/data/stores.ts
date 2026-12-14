@@ -63,7 +63,7 @@ export const allStores: Store[] = [
     category: 'FASHION',
     floor: 'Floor 02 · Suite 214',
     hours: '10:30 AM – 9:30 PM',
-    image: 'https://images.unsplash.com/photo-1542272604-780c96856592?auto=format&fit=crop&w=800&q=80',
+    image: '/aurelia/atelier.jpg',
     description: 'Home of the authentic 501® original and 511™ slim fit jeans. Features an on-site Levi’s Tailor Shop for custom patches, chain stitching, and distressing.',
     rating: 4.8,
     reviewCount: 410,
@@ -128,9 +128,9 @@ export const allStores: Store[] = [
     similarBrands: ['Lifestyle', 'Pantaloons', 'Marks & Spencer'],
   
     mapLocation: {
-      floor: '3',
+      floor: '1',
       wing: 'Central Atrium',
-      shopNumber: '3-174',
+      shopNumber: '1-174',
       x: 54,
       y: 78,
       walkTime: '5 min walk',
@@ -433,9 +433,9 @@ export const allStores: Store[] = [
     similarBrands: ['L’Occitane', 'Bath & Body Works', 'Lush'],
   
     mapLocation: {
-      floor: '2',
-      wing: 'West Wing',
-      shopNumber: '2-183',
+      floor: '1',
+      wing: 'East Wing',
+      shopNumber: '1-208',
       x: 43,
       y: 61,
       walkTime: '4 min walk',
@@ -485,9 +485,9 @@ export const allStores: Store[] = [
     similarBrands: ['Nykaa', 'Watsons', 'Guardian'],
   
     mapLocation: {
-      floor: '2',
+      floor: '1',
       wing: 'South Wing',
-      shopNumber: '2-116',
+      shopNumber: '1-116',
       x: 56,
       y: 32,
       walkTime: '2 min walk',

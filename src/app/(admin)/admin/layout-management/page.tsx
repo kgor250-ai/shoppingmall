@@ -29,7 +29,14 @@ export default async function LayoutManagementPage() {
             Manage the 3D mall architectural layout, floors, and physical store placements.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/admin/assets"
+            className="flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm"
+          >
+            <Map className="h-4 w-4" />
+            Media & Assets
+          </Link>
           <Link
             href="/admin/layout-management/editor"
             className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm"

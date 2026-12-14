@@ -80,19 +80,36 @@ async function main() {
     }))
   }
 
+  // 2.5 Create Canonical Floors
+  const floorDefs = [
+    { code: 'P2', name: 'Basement Parking 2', number: -2, description: 'Long-Stay Valet & Luggage Vault', category: 'Parking', elevation: -7.0, mapImageUrl: '/aurelia/mall-realistic-view.jpg' },
+    { code: 'P1', name: 'Basement Parking 1', number: -1, description: 'Executive Valet & EV Supercharger Hub', category: 'Parking', elevation: -3.5, mapImageUrl: '/aurelia/mall-realistic-view.jpg' },
+    { code: 'G', name: 'Ground Floor', number: 0, description: 'Gourmet Dining, Grand Atrium & Essentials', category: 'Retail & Dining', elevation: 0, mapImageUrl: '/aurelia/mall-realistic-view.jpg' },
+    { code: '1', name: 'Level 1', number: 1, description: 'Tech Innovation & Botanical Skincare', category: 'Electronics & Beauty', elevation: 4.2, mapImageUrl: '/aurelia/mall-realistic-view.jpg' },
+    { code: '2', name: 'Level 2', number: 2, description: 'Fashion & Prestige Cosmetics', category: 'Fashion & Beauty', elevation: 8.4, mapImageUrl: '/aurelia/mall-realistic-view.jpg' },
+    { code: '3', name: 'Level 3', number: 3, description: 'Entertainment, Cinemas & Rooftop Dining', category: 'Entertainment & Dining', elevation: 12.6, mapImageUrl: '/aurelia/mall-realistic-view.jpg' },
+  ]
+  for (const f of floorDefs) {
+    await prisma.floor.upsert({
+      where: { code: f.code },
+      update: {},
+      create: { ...f, status: 'ACTIVE' },
+    })
+  }
+
   // 3. Create Store Owners & Stores
   const ownerPassword = await bcrypt.hash('owner123', 10)
   const storesData = [
-    { name: 'Fashion Hub', floor: 'Ground Floor', category: 'Clothing', ownerName: 'Rahul Sharma', emailPrefix: 'owner1' },
-    { name: 'Tech World', floor: '1st Floor', category: 'Electronics', ownerName: 'Amit Patel', emailPrefix: 'owner2' },
-    { name: 'Sneaker Head', floor: 'Ground Floor', category: 'Footwear', ownerName: 'Priya Singh', emailPrefix: 'owner3' },
-    { name: 'Fresh Mart Grocery', floor: 'Basement', category: 'Grocery', ownerName: 'Suresh Kumar', emailPrefix: 'owner4' },
-    { name: 'Glow Cosmetics', floor: '2nd Floor', category: 'Cosmetics', ownerName: 'Neha Gupta', emailPrefix: 'owner5' },
-    { name: 'Kalyan Jewelers', floor: 'Ground Floor', category: 'Jewelry', ownerName: 'Ramesh Reddy', emailPrefix: 'owner6' },
-    { name: 'Cafe Mocha', floor: '3rd Floor', category: 'Food & Beverages', ownerName: 'Vikram Singh', emailPrefix: 'owner7' },
-    { name: 'Decathlon Sports', floor: '2nd Floor', category: 'Sports', ownerName: 'Anil Desai', emailPrefix: 'owner8' },
-    { name: 'Home Centre', floor: '3rd Floor', category: 'Home & Lifestyle', ownerName: 'Sunita Rao', emailPrefix: 'owner9' },
-    { name: 'Crossword Books', floor: '1st Floor', category: 'Books & Stationery', ownerName: 'Rajesh Nair', emailPrefix: 'owner10' }
+    { name: 'Fashion Hub', floor: 'G', category: 'Clothing', ownerName: 'Rahul Sharma', emailPrefix: 'owner1' },
+    { name: 'Tech World', floor: '1', category: 'Electronics', ownerName: 'Amit Patel', emailPrefix: 'owner2' },
+    { name: 'Sneaker Head', floor: 'G', category: 'Footwear', ownerName: 'Priya Singh', emailPrefix: 'owner3' },
+    { name: 'Fresh Mart Grocery', floor: 'P1', category: 'Grocery', ownerName: 'Suresh Kumar', emailPrefix: 'owner4' },
+    { name: 'Glow Cosmetics', floor: '2', category: 'Cosmetics', ownerName: 'Neha Gupta', emailPrefix: 'owner5' },
+    { name: 'Kalyan Jewelers', floor: 'G', category: 'Jewelry', ownerName: 'Ramesh Reddy', emailPrefix: 'owner6' },
+    { name: 'Cafe Mocha', floor: '3', category: 'Food & Beverages', ownerName: 'Vikram Singh', emailPrefix: 'owner7' },
+    { name: 'Decathlon Sports', floor: '2', category: 'Sports', ownerName: 'Anil Desai', emailPrefix: 'owner8' },
+    { name: 'Home Centre', floor: '3', category: 'Home & Lifestyle', ownerName: 'Sunita Rao', emailPrefix: 'owner9' },
+    { name: 'Crossword Books', floor: '1', category: 'Books & Stationery', ownerName: 'Rajesh Nair', emailPrefix: 'owner10' }
   ]
 
   const stores = []

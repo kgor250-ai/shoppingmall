@@ -1,276 +1,31 @@
 'use client'
 
-import React, { useState, useRef, useEffect, useMemo } from 'react'
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react'
+import gsap from 'gsap'
 import {
   ZoomIn,
   ZoomOut,
   Maximize2,
   Minimize2,
   RotateCcw,
-  Store,
-  ShoppingBag,
-  Info,
-  ChevronRight,
-  Sparkles,
-  MapPin,
-  Compass,
-  ArrowRight,
-  LogOut,
-  Star,
-  Layers,
   MousePointer2,
+  Zap,
 } from 'lucide-react'
 import { Store3DData, mall3DStores } from '@/data/mall3dData'
-import dynamic from 'next/dynamic'
-import { Canvas } from '@react-three/fiber'
-import { StoreInteriorScene } from './StoreInteriorScene'
+import {
+  ARCHITECTURAL_HOTSPOTS,
+  ArchitecturalHotspot,
+  DbProductItem,
+  MALL_FLOORS,
+  buildCanonicalArchitecturalStores,
+} from '@/data/mallCanonical'
+import { ManagedAssetRecord, VERIFIED_LOCAL_ASSETS } from '@/lib/assets'
+import { SmartStoreMarkers } from './SmartStoreMarkers'
+import { BasementDeckView } from './BasementDeckView'
+import { CinematicStoreExplorer } from './CinematicStoreExplorer'
+import { MallErrorBoundary } from './MallErrorBoundary'
 
-// High-precision hotspot coordinates mapping directly onto the luxury mall render
-interface ArchitecturalHotspot {
-  id: string
-  name: string
-  brand: string
-  floorId: 'G' | '1' | '2' | '3' | 'P1' | 'P2'
-  category: string
-  x: number // percentage 0 - 100
-  y: number // percentage 0 - 100
-  badge: string
-}
-
-const ARCHITECTURAL_HOTSPOTS: ArchitecturalHotspot[] = [
-  // BASEMENT PARKING 1 — VIP Valet & Superchargers
-  {
-    id: 'vip-valet-lounge',
-    name: 'Aurelia VIP Valet Lounge',
-    brand: 'VIP VALET',
-    floorId: 'P1',
-    category: 'SERVICE',
-    x: 25.0,
-    y: 48.0,
-    badge: 'Valet Lounge',
-  },
-  {
-    id: 'ev-supercharger-hub',
-    name: 'Aurelia EV Supercharger Hub',
-    brand: 'EV SUPERCHARGER',
-    floorId: 'P1',
-    category: 'SERVICE',
-    x: 50.0,
-    y: 48.0,
-    badge: '250kW Hub',
-  },
-  {
-    id: 'prestige-car-spa',
-    name: 'Prestige Auto Spa & Detailing',
-    brand: 'CAR SPA',
-    floorId: 'P1',
-    category: 'SERVICE',
-    x: 75.0,
-    y: 48.0,
-    badge: 'Detailing',
-  },
-
-  // BASEMENT PARKING 2 — Long-Stay Valet & Luggage Vault
-  {
-    id: 'long-stay-valet',
-    name: 'Secure Long-Stay Valet',
-    brand: 'LONG-STAY VALET',
-    floorId: 'P2',
-    category: 'SERVICE',
-    x: 35.0,
-    y: 48.0,
-    badge: 'Secure Parking',
-  },
-  {
-    id: 'porter-luggage-vault',
-    name: 'Porter & Luggage Vault',
-    brand: 'PORTER VAULT',
-    floorId: 'P2',
-    category: 'SERVICE',
-    x: 65.0,
-    y: 48.0,
-    badge: 'Luggage Transfer',
-  },
-  // LEVEL 3 — Entertainment, Cinemas & Rooftop Dining
-  {
-    id: 'atrium-cafe',
-    name: 'The Atrium Café & Terrace',
-    brand: 'The Atrium Café',
-    floorId: '3',
-    category: 'DINING',
-    x: 18.5,
-    y: 34.5,
-    badge: 'Rooftop Lounge',
-  },
-  {
-    id: 'pvr-cinemas',
-    name: 'PVR INOX Insignia',
-    brand: 'PVR CINEMAS',
-    floorId: '3',
-    category: 'ENTERTAINMENT',
-    x: 36.5,
-    y: 28.5,
-    badge: '7-Star Cinema',
-  },
-  {
-    id: 'game-zone',
-    name: 'Aurelia Game Zone & VR Arcade',
-    brand: 'Gaming Zone',
-    floorId: '3',
-    category: 'ENTERTAINMENT',
-    x: 54.5,
-    y: 27.5,
-    badge: 'VR & Arcade',
-  },
-  {
-    id: 'kids-play-zone',
-    name: 'Wonderland Kids Play Zone',
-    brand: 'Kids Play Zone',
-    floorId: '3',
-    category: 'ENTERTAINMENT',
-    x: 78.5,
-    y: 31.0,
-    badge: 'Family Fun',
-  },
-
-  // LEVEL 2 — Fashion & Haute Couture
-  {
-    id: 'zara-flagship',
-    name: 'Zara',
-    brand: 'ZARA',
-    floorId: '2',
-    category: 'FASHION',
-    x: 14.2,
-    y: 43.5,
-    badge: 'Fashion',
-  },
-  {
-    id: 'hm-flagship',
-    name: 'H&M',
-    brand: 'H&M',
-    floorId: '2',
-    category: 'FASHION',
-    x: 29.5,
-    y: 43.5,
-    badge: 'Fashion',
-  },
-  {
-    id: 'tommy-hilfiger',
-    name: 'Tommy Hilfiger',
-    brand: 'TOMMY HILFIGER',
-    floorId: '2',
-    category: 'FASHION',
-    x: 38.5,
-    y: 40.5,
-    badge: 'Heritage',
-  },
-  {
-    id: 'sephora-flagship',
-    name: 'Sephora',
-    brand: 'SEPHORA',
-    floorId: '2',
-    category: 'BEAUTY',
-    x: 74.0,
-    y: 43.5,
-    badge: 'Cosmetics',
-  },
-  {
-    id: 'nykaa-luxe',
-    name: 'Nykaa Luxe',
-    brand: 'NYKAA LUXE',
-    floorId: '2',
-    category: 'BEAUTY',
-    x: 85.5,
-    y: 46.0,
-    badge: 'Prestige Beauty',
-  },
-
-  // LEVEL 1 — Tech Innovation & Skincare
-  {
-    id: 'samsung-experience',
-    name: 'Samsung Experience Store',
-    brand: 'SAMSUNG',
-    floorId: '1',
-    category: 'ELECTRONICS',
-    x: 14.0,
-    y: 62.5,
-    badge: 'Galaxy Studio',
-  },
-  {
-    id: 'apple-flagship',
-    name: 'Apple Flagship Showroom',
-    brand: 'Apple',
-    floorId: '1',
-    category: 'ELECTRONICS',
-    x: 31.0,
-    y: 62.5,
-    badge: 'Flagship Store',
-  },
-  {
-    id: 'croma-electronics',
-    name: 'Croma Electronics',
-    brand: 'crōma',
-    floorId: '1',
-    category: 'ELECTRONICS',
-    x: 74.0,
-    y: 63.5,
-    badge: 'Tech & Audio',
-  },
-  {
-    id: 'the-body-shop',
-    name: 'The Body Shop',
-    brand: 'THE BODY SHOP',
-    floorId: '1',
-    category: 'BEAUTY',
-    x: 85.5,
-    y: 66.0,
-    badge: 'Botanical Skincare',
-  },
-
-  // GROUND FLOOR — Gourmet Dining, Cafés & Grand Central Atrium
-  {
-    id: 'mcdonalds',
-    name: "McDonald's Gourmet",
-    brand: "McDonald's",
-    floorId: 'G',
-    category: 'DINING',
-    x: 16.0,
-    y: 79.5,
-    badge: 'Food',
-  },
-  {
-    id: 'fountain-atrium',
-    name: 'Grand Central Atrium & Fountain',
-    brand: 'CENTRAL ATRIUM',
-    floorId: 'G',
-    category: 'SERVICE',
-    x: 49.0,
-    y: 81.0,
-    badge: 'Golden Fountain',
-  },
-  {
-    id: 'starbucks-reserve',
-    name: 'Starbucks Reserve',
-    brand: 'STARBUCKS',
-    floorId: 'G',
-    category: 'DINING',
-    x: 61.5,
-    y: 77.0,
-    badge: 'Food & Beverages',
-  },
-  {
-    id: 'food-court',
-    name: 'Aurelia Grand Food Court',
-    brand: 'Food Court',
-    floorId: 'G',
-    category: 'DINING',
-    x: 83.5,
-    y: 80.5,
-    badge: 'Food Court',
-  },
-]
-
-interface RealisticMallArchitecturalViewProps {
+export interface RealisticMallArchitecturalViewProps {
   selectedFloor?: string
   onSelectFloor?: (floor: string) => void
   selectedCategory?: string | null
@@ -278,6 +33,8 @@ interface RealisticMallArchitecturalViewProps {
   selectedStore: Store3DData | null
   onSelectStore: (store: Store3DData) => void
   combinedStores: Store3DData[]
+  dbProducts?: DbProductItem[]
+  dbAssets?: ManagedAssetRecord[]
   onOpenStoreModal?: (store: Store3DData) => void
   onEnterStore?: (store: Store3DData) => void
   enteredStore?: Store3DData | null
@@ -292,490 +49,603 @@ export function RealisticMallArchitecturalView({
   selectedStore,
   onSelectStore,
   combinedStores,
-  onOpenStoreModal,
+  dbProducts = [],
+  dbAssets = [],
   onEnterStore,
   enteredStore,
   onExitStore,
 }: RealisticMallArchitecturalViewProps) {
-  // Zoom & Pan state
   const [zoom, setZoom] = useState<number>(1)
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
   const [isDragging, setIsDragging] = useState<boolean>(false)
-  const [dragStart, setDragStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
   const [hoveredHotspot, setHoveredHotspot] = useState<ArchitecturalHotspot | null>(null)
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false)
-  const [isEnteringAnim, setIsEnteringAnim] = useState<boolean>(false)
+  const [imageLoaded, setImageLoaded] = useState<boolean>(false)
+  const [imageFailed, setImageFailed] = useState<boolean>(false)
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false)
+  const [lowPerfMode, setLowPerfMode] = useState<boolean>(false)
 
   const containerRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const tiltRef = useRef<HTMLDivElement>(null)
+  const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
+  const pinchDistRef = useRef<number | null>(null)
+  const animStateRef = useRef<{ zoom: number; x: number; y: number }>({ zoom: 1, x: 0, y: 0 })
 
-  // Floor Vertical Focus Targets
-  const floorFocusTargets: Record<string, { zoom: number; panY: number }> = {
-    ALL: { zoom: 1, panY: 0 },
-    '3': { zoom: 1.45, panY: 26 }, // Focus top level
-    '2': { zoom: 1.45, panY: 8 },  // Focus level 2
-    '1': { zoom: 1.45, panY: -12 }, // Focus level 1
-    G: { zoom: 1.45, panY: -30 },   // Focus ground level
-    P1: { zoom: 1, panY: 0 },       // Basement Level 1
-    P2: { zoom: 1, panY: 0 },       // Basement Level 2
+  // Respect user reduced-motion preference
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const raf = requestAnimationFrame(() => setPrefersReducedMotion(mq.matches))
+    const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches)
+    mq.addEventListener('change', handler)
+    return () => {
+      cancelAnimationFrame(raf)
+      mq.removeEventListener('change', handler)
+    }
+  }, [])
+
+  // Track fullscreen changes via Escape key
+  useEffect(() => {
+    const handleFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', handleFsChange)
+    return () => document.removeEventListener('fullscreenchange', handleFsChange)
+  }, [])
+
+  // Resolve primary mall architectural image from DB Asset Management or verified local asset
+  const mallImageUrl = useMemo(() => {
+    const custom = dbAssets.find(
+      (a) => a.isActive && a.scope === 'MALL' && a.assetType === 'MALL_IMAGE' && a.url?.trim()
+    )
+    return custom?.url || VERIFIED_LOCAL_ASSETS.mallArchitecture
+  }, [dbAssets])
+
+  // Smooth GSAP camera tween helper
+  const animateCameraTo = useCallback(
+    (targetZoom: number, targetX: number, targetY: number, duration = 0.65) => {
+      const clampedZoom = Math.max(1, Math.min(2.8, targetZoom))
+      if (prefersReducedMotion || lowPerfMode) {
+        animStateRef.current = { zoom: clampedZoom, x: targetX, y: targetY }
+        setZoom(clampedZoom)
+        setPan({ x: targetX, y: targetY })
+        return
+      }
+
+      gsap.killTweensOf(animStateRef.current)
+      gsap.to(animStateRef.current, {
+        zoom: clampedZoom,
+        x: targetX,
+        y: targetY,
+        duration,
+        ease: 'power3.out',
+        onUpdate: () => {
+          setZoom(Number(animStateRef.current.zoom.toFixed(3)))
+          setPan({
+            x: Math.round(animStateRef.current.x),
+            y: Math.round(animStateRef.current.y),
+          })
+        },
+      })
+    },
+    [prefersReducedMotion, lowPerfMode]
+  )
+
+  // Center and zoom smoothly when floor changes
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      if (selectedFloor === 'P1' || selectedFloor === 'P2') {
+        animateCameraTo(1, 0, 0, 0.3)
+        return
+      }
+      const spec = MALL_FLOORS.find((f) => f.code === selectedFloor)
+      if (spec) {
+        const containerH = containerRef.current?.clientHeight || 640
+        const panYPx = (spec.focusPanY / 100) * containerH * 0.6
+        animateCameraTo(spec.focusZoom, 0, panYPx, 0.65)
+      } else {
+        animateCameraTo(1, 0, 0, 0.65)
+      }
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [selectedFloor, animateCameraTo])
+
+  // Build visible hotspots strictly matching floor & category rules
+  const visibleHotspots = useMemo(() => {
+    // Upper architectural view NEVER renders P1 or P2 hotspots
+    const isBasement = selectedFloor === 'P1' || selectedFloor === 'P2'
+    return ARCHITECTURAL_HOTSPOTS.filter((h) => {
+      if (isBasement) {
+        return h.floorId === selectedFloor
+      }
+      if (h.floorId === 'P1' || h.floorId === 'P2') {
+        return false
+      }
+      const matchFloor = selectedFloor === 'ALL' || h.floorId === selectedFloor
+      const matchCategory =
+        !selectedCategory ||
+        selectedCategory === 'ALL' ||
+        h.category.toUpperCase() === selectedCategory.toUpperCase()
+      return matchFloor && matchCategory
+    })
+  }, [selectedFloor, selectedCategory])
+
+  const canonicalFallbackStores = useMemo(() => buildCanonicalArchitecturalStores(), [])
+
+  const resolveStore = useCallback(
+    (hotspot: ArchitecturalHotspot): Store3DData => {
+      const found = combinedStores.find((s) => s.id === hotspot.id)
+      if (found) return found
+      const canonical = canonicalFallbackStores.find((s) => s.id === hotspot.id)
+      if (canonical) return canonical
+      const fallback = mall3DStores.find((s) => s.id === hotspot.id)
+      if (fallback) return fallback
+      return {
+        id: hotspot.id,
+        name: hotspot.name,
+        tagline: hotspot.badge,
+        category: hotspot.category,
+        floorId: hotspot.floorId,
+        wing: hotspot.wing,
+        shopNumber: hotspot.shopNumber,
+        modelPosition: [0, 0, 0],
+        description: `Welcome to ${hotspot.name} at AURELIA Luxury Mall.`,
+        image: VERIFIED_LOCAL_ASSETS.mallArchitecture,
+        rating: 4.7,
+        reviewCount: 0,
+        hours: '10:00 AM – 10:00 PM',
+        currentOffers: ['Exclusive AURELIA Privilege Access'],
+        tags: [hotspot.category],
+      }
+    },
+    [combinedStores, canonicalFallbackStores]
+  )
+
+  const handleHotspotClick = (hotspot: ArchitecturalHotspot, e?: React.MouseEvent) => {
+    e?.stopPropagation()
+    const store = resolveStore(hotspot)
+    onSelectStore(store)
+
+    // Smoothly zoom/pan toward selected hotspot on upper levels
+    if (hotspot.floorId !== 'P1' && hotspot.floorId !== 'P2' && containerRef.current) {
+      const w = containerRef.current.clientWidth
+      const h = containerRef.current.clientHeight
+      const targetZoom = Math.max(zoom, 1.7)
+      const offsetX = ((50 - hotspot.x) / 100) * w * 0.7
+      const offsetY = ((50 - hotspot.y) / 100) * h * 0.7
+      animateCameraTo(targetZoom, offsetX, offsetY, 0.55)
+    }
   }
 
-  // Smoothly center when floor changes
-  useEffect(() => {
-    if (selectedFloor && floorFocusTargets[selectedFloor]) {
-      const target = floorFocusTargets[selectedFloor]
-      const timer = setTimeout(() => {
-        setZoom(target.zoom)
-        setPan({ x: 0, y: target.panY })
-      }, 0)
-      return () => clearTimeout(timer)
+  const handleExploreHotspot = (hotspot: ArchitecturalHotspot) => {
+    const store = resolveStore(hotspot)
+    onSelectStore(store)
+    onEnterStore?.(store)
+  }
+
+  // Clamp pan within reasonable bounds
+  const clampPan = (x: number, y: number, currentZoom: number) => {
+    const maxPanX = Math.max(0, (currentZoom - 1) * 420)
+    const maxPanY = Math.max(40, (currentZoom - 1) * 280 + 80)
+    return {
+      x: Math.max(-maxPanX, Math.min(maxPanX, x)),
+      y: Math.max(-maxPanY, Math.min(maxPanY, y)),
     }
-  }, [selectedFloor])
+  }
 
-  // Smoothly center when category changes
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (selectedCategory?.toUpperCase() === 'FASHION') {
-        setZoom(1.35)
-        setPan({ x: 0, y: 8 })
-      } else if (!selectedCategory) {
-        if (selectedFloor && floorFocusTargets[selectedFloor]) {
-          const target = floorFocusTargets[selectedFloor]
-          setZoom(target.zoom)
-          setPan({ x: 0, y: target.panY })
-        }
-      }
-    }, 0)
-    return () => clearTimeout(timer)
-  }, [selectedCategory, selectedFloor])
-
-  // Mouse drag handlers
+  // Mouse Drag + 2.5D CSS Perspective Parallax
   const handleMouseDown = (e: React.MouseEvent) => {
-    if (enteredStore) return
+    if (enteredStore || selectedFloor === 'P1' || selectedFloor === 'P2') return
     setIsDragging(true)
-    setDragStart({ x: e.clientX - pan.x, y: e.clientY - pan.y })
+    dragStartRef.current = { x: e.clientX - pan.x, y: e.clientY - pan.y }
   }
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging || enteredStore) return
-    const newX = e.clientX - dragStart.x
-    const newY = e.clientY - dragStart.y
-    const maxPanX = (zoom - 1) * 350
-    const maxPanY = (zoom - 1) * 250 + 100
-    setPan({
-      x: Math.max(-maxPanX, Math.min(maxPanX, newX)),
-      y: Math.max(-maxPanY, Math.min(maxPanY, newY)),
-    })
+    if (enteredStore || selectedFloor === 'P1' || selectedFloor === 'P2') return
+
+    if (isDragging) {
+      const clamped = clampPan(
+        e.clientX - dragStartRef.current.x,
+        e.clientY - dragStartRef.current.y,
+        zoom
+      )
+      animStateRef.current.x = clamped.x
+      animStateRef.current.y = clamped.y
+      setPan(clamped)
+      return
+    }
+
+    // Subtle 2.5D mouse parallax tilt
+    if (!prefersReducedMotion && !lowPerfMode && tiltRef.current && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect()
+      const nx = (e.clientX - rect.left) / rect.width - 0.5
+      const ny = (e.clientY - rect.top) / rect.height - 0.5
+      gsap.to(tiltRef.current, {
+        rotateY: nx * 3.2,
+        rotateX: -ny * 2.4,
+        duration: 0.45,
+        ease: 'power2.out',
+      })
+    }
   }
 
-  const handleMouseUp = () => {
+  const handleMouseUpOrLeave = () => {
     setIsDragging(false)
+    if (tiltRef.current && !prefersReducedMotion && !lowPerfMode) {
+      gsap.to(tiltRef.current, { rotateX: 0, rotateY: 0, duration: 0.5, ease: 'power2.out' })
+    }
   }
 
-  // Touch handlers
-  const touchStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
+  // Touch drag & pinch-zoom
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (enteredStore || e.touches.length !== 1) return
-    setIsDragging(true)
-    touchStartRef.current = {
-      x: e.touches[0].clientX - pan.x,
-      y: e.touches[0].clientY - pan.y,
+    if (enteredStore || selectedFloor === 'P1' || selectedFloor === 'P2') return
+    if (e.touches.length === 1) {
+      setIsDragging(true)
+      dragStartRef.current = {
+        x: e.touches[0].clientX - pan.x,
+        y: e.touches[0].clientY - pan.y,
+      }
+    } else if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX
+      const dy = e.touches[0].clientY - e.touches[1].clientY
+      pinchDistRef.current = Math.hypot(dx, dy)
     }
   }
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (!isDragging || enteredStore || e.touches.length !== 1) return
-    const newX = e.touches[0].clientX - touchStartRef.current.x
-    const newY = e.touches[0].clientY - touchStartRef.current.y
-    const maxPanX = (zoom - 1) * 350
-    const maxPanY = (zoom - 1) * 250 + 100
-    setPan({
-      x: Math.max(-maxPanX, Math.min(maxPanX, newX)),
-      y: Math.max(-maxPanY, Math.min(maxPanY, newY)),
-    })
+    if (enteredStore || selectedFloor === 'P1' || selectedFloor === 'P2') return
+    if (e.touches.length === 1 && isDragging) {
+      const clamped = clampPan(
+        e.touches[0].clientX - dragStartRef.current.x,
+        e.touches[0].clientY - dragStartRef.current.y,
+        zoom
+      )
+      animStateRef.current.x = clamped.x
+      animStateRef.current.y = clamped.y
+      setPan(clamped)
+    } else if (e.touches.length === 2 && pinchDistRef.current) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX
+      const dy = e.touches[0].clientY - e.touches[1].clientY
+      const dist = Math.hypot(dx, dy)
+      const delta = (dist - pinchDistRef.current) * 0.006
+      pinchDistRef.current = dist
+      const nextZoom = Math.max(1, Math.min(2.8, zoom + delta))
+      animStateRef.current.zoom = nextZoom
+      setZoom(Number(nextZoom.toFixed(2)))
+    }
   }
 
   const handleTouchEnd = () => {
     setIsDragging(false)
+    pinchDistRef.current = null
   }
 
-  // Zoom controls
-  const handleZoomIn = () => {
-    setZoom((prev) => Math.min(prev + 0.3, 3.0))
-  }
-
+  const handleZoomIn = () => animateCameraTo(zoom + 0.35, pan.x, pan.y, 0.35)
   const handleZoomOut = () => {
-    setZoom((prev) => {
-      const next = Math.max(prev - 0.3, 1.0)
-      if (next === 1) setPan({ x: 0, y: 0 })
-      return next
-    })
+    const nextZoom = Math.max(1, zoom - 0.35)
+    if (nextZoom <= 1.05) {
+      animateCameraTo(1, 0, 0, 0.35)
+    } else {
+      const clamped = clampPan(pan.x, pan.y, nextZoom)
+      animateCameraTo(nextZoom, clamped.x, clamped.y, 0.35)
+    }
+  }
+  const handleReset = () => {
+    onSelectFloor?.('ALL')
+    onClearCategory?.()
+    animateCameraTo(1, 0, 0, 0.5)
   }
 
-  const handleReset = () => {
-    setZoom(1)
-    setPan({ x: 0, y: 0 })
+  const handleClusterZoomIn = (cx: number, cy: number) => {
+    const w = containerRef.current?.clientWidth || 800
+    const h = containerRef.current?.clientHeight || 500
+    const offsetX = ((50 - cx) / 100) * w * 0.6
+    const offsetY = ((50 - cy) / 100) * h * 0.6
+    animateCameraTo(Math.max(1.65, zoom + 0.5), offsetX, offsetY, 0.5)
   }
 
   const toggleFullscreen = () => {
     if (!containerRef.current) return
     if (!document.fullscreenElement) {
-      containerRef.current.requestFullscreen().catch(() => { })
-      setIsFullscreen(true)
+      containerRef.current.requestFullscreen?.().catch(() => {})
     } else {
-      document.exitFullscreen().catch(() => { })
-      setIsFullscreen(false)
+      document.exitFullscreen?.().catch(() => {})
     }
   }
 
-  // Resolve store details
-  const resolveStore = (hotspot: ArchitecturalHotspot): Store3DData => {
-    const found = combinedStores.find((s) => s.id === hotspot.id)
-    if (found) return found
-    const fallback = mall3DStores.find((s) => s.id === hotspot.id)
-    if (fallback) return fallback
+  // Active floor band for SVG highlight
+  const activeFloorSpec = useMemo(
+    () => MALL_FLOORS.find((f) => f.code === selectedFloor && !f.isBasement) || null,
+    [selectedFloor]
+  )
 
-    return {
-      id: hotspot.id,
-      name: hotspot.name,
-      tagline: hotspot.badge,
-      category: hotspot.category as any,
-      floorId: hotspot.floorId,
-      wing: 'East Wing',
-      shopNumber: `${hotspot.floorId}-12`,
-      modelPosition: [0, 0, 0],
-      description: `Welcome to ${hotspot.name} at AURELIA Luxury Mall.`,
-      image: '/aurelia/mall-realistic-view.jpg',
-      rating: 4.5,
-      reviewCount: 1200,
-      hours: '10:00 AM – 10:00 PM',
-      currentOffers: ['Exclusive AURELIA Privilege Access'],
-      tags: [hotspot.category],
-    }
-  }
-
-  const handleHotspotClick = (hotspot: ArchitecturalHotspot, e: React.MouseEvent) => {
-    e.stopPropagation()
-    const store = resolveStore(hotspot)
-    onSelectStore(store)
-  }
-
-  // If user entered a store, render the 3D interior
+  // ── EXPLORE STORE INTERIOR VIEW (Pure 2.5D, Never Black Screen) ──────────
   if (enteredStore) {
     return (
-      <div className="w-full h-full relative bg-[#060608] overflow-hidden select-none">
-        {/* Top Floating Exit Bar */}
-        <div className="absolute top-4 left-4 right-4 z-50 flex items-center justify-between pointer-events-none">
-          <button
-            onClick={() => onExitStore && onExitStore()}
-            className="pointer-events-auto px-5 py-2.5 rounded-full bg-[#0a0a0e]/90 hover:bg-[#c5a059] text-[#fbf8f3] hover:text-[#0a0a0c] border border-white/20 hover:border-[#c5a059] text-xs font-sans font-bold uppercase tracking-wider transition-all duration-300 shadow-2xl backdrop-blur-xl flex items-center gap-2"
-          >
-            <LogOut className="h-4 w-4" />
-            <span>← Exit Shop / Return to Aurelia Mall</span>
-          </button>
-
-          <div className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-full bg-[#0a0a0e]/80 border border-white/10 backdrop-blur-md">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-xs font-serif text-[#c5a059]">{enteredStore.name}</span>
-            <span className="text-[10px] text-white/40 uppercase tracking-widest">Level {enteredStore.floorId}</span>
-          </div>
-        </div>
-
-        {/* 3D Interior Canvas */}
-        <Canvas
-          shadows
-          camera={{ position: [0, 2.5, 9], fov: 50, near: 0.1, far: 100 }}
-          gl={{ antialias: true, powerPreference: 'high-performance' }}
-        >
-          <StoreInteriorScene store={enteredStore} onExit={() => onExitStore && onExitStore()} />
-        </Canvas>
-      </div>
+      <MallErrorBoundary
+        fallbackTitle="Store Interior Interrupted"
+        onReset={() => onExitStore?.()}
+      >
+        <CinematicStoreExplorer
+          key={enteredStore.id}
+          store={enteredStore}
+          dbProducts={dbProducts}
+          dbAssets={dbAssets}
+          onReturnToMall={() => onExitStore?.()}
+          reducedMotion={prefersReducedMotion}
+          lowPerfMode={lowPerfMode}
+        />
+      </MallErrorBoundary>
     )
   }
 
+  // ── BASEMENT PARKING VIEWS (P1 / P2) ─────────────────────────────────────
+  if (selectedFloor === 'P1' || selectedFloor === 'P2') {
+    return (
+      <MallErrorBoundary fallbackTitle="Basement Deck View Interrupted">
+        <BasementDeckView
+          floorId={selectedFloor}
+          hotspots={visibleHotspots}
+          selectedStore={selectedStore}
+          onSelectHotspot={(h) => handleHotspotClick(h)}
+          onExploreHotspot={handleExploreHotspot}
+          onSelectFloor={(f) => onSelectFloor?.(f)}
+          reducedMotion={prefersReducedMotion}
+        />
+      </MallErrorBoundary>
+    )
+  }
+
+  // ── MAIN 2.5D ARCHITECTURAL MALL IMAGE ENGINE ────────────────────────────
   return (
-    <div
-      ref={containerRef}
-      className={`w-full h-full relative overflow-hidden bg-[#07070a] select-none flex items-center justify-center ${isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-    >
-      {/* Category Filter Active Pill */}
-      {selectedCategory && (
-        <div className="absolute top-4 right-4 z-30 flex items-center gap-2.5 bg-[#0a0a0e]/90 backdrop-blur-xl px-4 py-2 rounded-full border border-[#c5a059]/60 shadow-[0_0_25px_rgba(197,160,89,0.35)] animate-fade-in">
-          <span className="w-2 h-2 rounded-full bg-[#c5a059] animate-ping" />
-          <span className="text-xs font-serif text-[#fbf8f3]">
-            Filter: <strong className="text-[#e6ca85] uppercase tracking-wider">{selectedCategory.toUpperCase() === 'FASHION' ? 'Clothing & Fashion' : selectedCategory}</strong>
-          </span>
-          {onClearCategory && (
-            <button
-              onClick={onClearCategory}
-              className="ml-2 text-[10px] text-white/60 hover:text-white px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 transition-all uppercase tracking-wider font-bold"
-            >
-              Show All
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Main Architectural Canvas with Hotspots */}
+    <MallErrorBoundary fallbackTitle="Interactive Mall Map Interrupted" onReset={handleReset}>
       <div
-        className="w-full h-full relative transition-transform duration-300 ease-out flex items-center justify-center"
-        style={{
-          transform: `scale(${zoom}) translate(${pan.x / zoom}px, ${pan.y / zoom}px)`,
-        }}
+        ref={containerRef}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUpOrLeave}
+        onMouseLeave={handleMouseUpOrLeave}
+        onDoubleClick={handleReset}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        style={{ perspective: '1400px' }}
+        className={`w-full h-full relative overflow-hidden bg-[#07070a] select-none flex items-center justify-center ${
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
       >
-        {/* If Subterranean Parking Level P1 or P2 is selected */}
-        {selectedFloor === 'P1' || selectedFloor === 'P2' ? (
-          <div className="relative w-full h-full max-w-[1250px] max-h-[720px] p-6 rounded-3xl bg-[#09080d]/95 border border-[#c5a059]/40 flex flex-col justify-between shadow-2xl backdrop-blur-2xl overflow-hidden">
-            {/* Top Bar with Live Indicators */}
-            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/10 relative z-10">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <h3 className="font-serif text-lg md:text-xl text-[#fbf8f3] font-bold tracking-wide">
-                    {selectedFloor === 'P1'
-                      ? 'Basement Level P1 — Executive Valet & EV Supercharger Hub'
-                      : 'Basement Level P2 — Long-Stay Valet & Luggage Vault'}
-                  </h3>
-                </div>
-                <p className="text-xs text-white/50 mt-0.5">
-                  Direct glass elevator access connecting seamlessly to Ground Floor and upper levels.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <div className="px-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs text-[#e6ca85]">
-                  <strong className="text-white">142 / 180</strong> Bays Available
-                </div>
-                <button
-                  onClick={() => onSelectFloor && onSelectFloor('G')}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#c5a059] text-[#0a0a0c] font-bold text-xs uppercase tracking-wider hover:opacity-95 transition-all shadow-lg flex items-center gap-1.5 cursor-pointer"
-                >
-                  <span>Elevator to Ground Floor</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Parking Deck Blueprint Schematic */}
-            <div className="flex-1 my-4 relative rounded-2xl bg-[#06060a] border border-white/5 p-6 flex flex-col justify-between overflow-hidden">
-              <div className="absolute inset-0 bg-[radial-gradient(#c5a059_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none" />
-
-              {/* Bay Rows & Service Zones */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 relative z-10">
-                <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10">
-                  <div className="text-[11px] font-bold text-[#c5a059] uppercase tracking-wider mb-2">Zone A — VIP Valet Bays</div>
-                  <div className="grid grid-cols-4 gap-2">
-                    {['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8'].map((bay, i) => (
-                      <div key={bay} className={`py-2 text-center rounded-lg text-[10px] font-mono font-bold border ${i % 3 === 0 ? 'bg-white/5 border-white/10 text-white/40' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'}`}>
-                        {bay}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10">
-                  <div className="text-[11px] font-bold text-sky-400 uppercase tracking-wider mb-2">Zone B — EV Superchargers</div>
-                  <div className="grid grid-cols-4 gap-2">
-                    {['EV1', 'EV2', 'EV3', 'EV4', 'EV5', 'EV6', 'EV7', 'EV8'].map((bay, i) => (
-                      <div key={bay} className={`py-2 text-center rounded-lg text-[10px] font-mono font-bold border ${i === 2 ? 'bg-amber-500/10 border-amber-500/30 text-amber-400' : 'bg-sky-500/10 border-sky-500/30 text-sky-400'}`}>
-                        {bay}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10">
-                  <div className="text-[11px] font-bold text-purple-400 uppercase tracking-wider mb-2">Zone C — Vertical Circulation</div>
-                  <div className="flex flex-col gap-2">
-                    <div className="p-2 rounded-lg bg-white/5 border border-white/10 flex items-center justify-between text-xs text-white">
-                      <span>🛗 Panoramic Glass Elevator</span>
-                      <span className="text-[10px] text-emerald-400">Online</span>
-                    </div>
-                    <div className="p-2 rounded-lg bg-white/5 border border-white/10 flex items-center justify-between text-xs text-white">
-                      <span>🛗 Service & Porter Lift</span>
-                      <span className="text-[10px] text-emerald-400">Online</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Interactive Service Hotspots on Parking Floor */}
-              <div className="flex flex-wrap items-center justify-center gap-4 relative z-10 pt-4">
-                {ARCHITECTURAL_HOTSPOTS.filter(h => h.floorId === selectedFloor).map(hotspot => {
-                  const isSelected = selectedStore?.id === hotspot.id
-                  return (
-                    <div
-                      key={hotspot.id}
-                      onClick={(e) => handleHotspotClick(hotspot, e)}
-                      className={`px-4 py-2.5 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-all ${
-                        isSelected
-                          ? 'bg-[#c5a059] text-black border-white shadow-[0_0_20px_rgba(197,160,89,0.8)] scale-105 font-bold'
-                          : 'bg-black/60 border-[#c5a059]/40 text-[#fbf8f3] hover:border-[#c5a059] hover:bg-white/5'
-                      }`}
-                    >
-                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                      <div className="text-left">
-                        <div className="text-xs font-serif font-bold leading-tight">{hotspot.name}</div>
-                        <div className="text-[9px] uppercase tracking-wider opacity-70">{hotspot.badge}</div>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-        ) : (
-        /* The Luxury Mall Realistic Render */
-        <div className="relative w-full h-full max-w-[1500px] max-h-[850px] aspect-[16/9] flex items-center justify-center">
-          <img
-            src="/aurelia/mall-realistic-view.jpg"
-            alt="Aurelia Luxury Shopping Mall Realistic 3D Architecture"
-            className="w-full h-full object-contain pointer-events-none drop-shadow-[0_20px_50px_rgba(0,0,0,0.9)] transition-all duration-500"
-            draggable={false}
-          />
-
-          {/* Compass Rose N Indicator */}
-          <div className="absolute top-4 left-6 z-30 pointer-events-none flex items-center justify-center">
-            <div className="w-8 h-8 rounded-full border border-[#c5a059]/60 bg-[#0a0a0e]/90 backdrop-blur-md flex flex-col items-center justify-center shadow-lg">
-              <div className="w-1.5 h-1.5 border-t-2 border-r-2 border-[#c5a059] -rotate-45 mb-0.5" />
-              <span className="text-[9px] font-bold text-[#c5a059] leading-none">N</span>
-            </div>
-          </div>
-
-          {/* Architectural Cutaway Floor Labels (Left Edge) */}
-          <div className="absolute left-6 top-[13%] z-30 pointer-events-auto">
-            <div
-              onClick={() => onSelectFloor && onSelectFloor('3')}
-              className={`px-3 py-1.5 rounded-xl bg-[#0a0a0e]/90 border backdrop-blur-md cursor-pointer transition-all ${selectedFloor === '3' ? 'border-[#c5a059] shadow-[0_0_15px_rgba(197,160,89,0.5)] scale-105' : 'border-white/10 hover:border-white/30'
-                }`}
-            >
-              <div className="text-[11px] font-bold text-[#fbf8f3] leading-tight">Level 3</div>
-              <div className="text-[8px] text-[#c5a059] tracking-wider">Entertainment & Lifestyle</div>
-            </div>
-          </div>
-
-
-
-          <div className="absolute left-6 top-[70%] z-30 pointer-events-auto">
-            <div
-              onClick={() => onSelectFloor && onSelectFloor('G')}
-              className={`px-3 py-1.5 rounded-xl bg-[#0a0a0e]/90 border backdrop-blur-md cursor-pointer transition-all ${selectedFloor === 'G' ? 'border-[#c5a059] shadow-[0_0_15px_rgba(197,160,89,0.5)] scale-105' : 'border-white/10 hover:border-white/30'
-                }`}
-            >
-              <div className="text-[11px] font-bold text-[#fbf8f3] leading-tight">Ground Floor</div>
-              <div className="text-[8px] text-[#c5a059] tracking-wider">Dining & Essentials</div>
-            </div>
-          </div>
-
-          {/* Interactive Store Hotspots Overlay */}
-          {ARCHITECTURAL_HOTSPOTS.map((hotspot) => {
-            const isCategoryMatch = !selectedCategory || selectedCategory === 'ALL' || hotspot.category.toUpperCase() === selectedCategory.toUpperCase()
-            if (!isCategoryMatch) return null
-
-            const isFloorActive = selectedFloor === 'ALL' || selectedFloor === hotspot.floorId
-            const isSelected = selectedStore?.id === hotspot.id
-            const isHovered = hoveredHotspot?.id === hotspot.id
-
-            return (
-              <div
-                key={hotspot.id}
-                style={{
-                  left: `${hotspot.x}%`,
-                  top: `${hotspot.y}%`,
-                  transform: 'translate(-50%, -50%)',
+        {/* Active Category Filter Pill */}
+        {selectedCategory && (
+          <div className="absolute top-3 right-3 z-30 flex items-center gap-2 bg-[#0a0a0e]/90 backdrop-blur-xl px-3.5 py-1.5 rounded-full border border-[#c5a059]/60 shadow-lg">
+            <span className="w-2 h-2 rounded-full bg-[#c5a059]" />
+            <span className="text-[11px] font-serif text-[#fbf8f3]">
+              Filter: <strong className="text-[#e6ca85] uppercase">{selectedCategory}</strong>
+            </span>
+            {onClearCategory && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onClearCategory()
                 }}
-                className={`absolute z-30 transition-all duration-300 ${isFloorActive ? 'opacity-100 scale-100' : 'opacity-25 scale-90 hover:opacity-80'
-                  }`}
-                onMouseEnter={() => setHoveredHotspot(hotspot)}
-                onMouseLeave={() => setHoveredHotspot(null)}
-                onClick={(e) => handleHotspotClick(hotspot, e)}
+                className="ml-1 text-[10px] text-white/70 hover:text-white px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 uppercase tracking-wider font-bold cursor-pointer"
               >
-                {/* Hotspot Pin Icon / Beacon */}
-                <div className="relative group cursor-pointer flex flex-col items-center">
-                  {/* Glowing Pulse Waves */}
-                  {isSelected && (
-                    <div className="absolute -inset-2.5 rounded-full bg-[#c5a059] opacity-40 animate-ping pointer-events-none" />
-                  )}
-                  {isFloorActive && !isSelected && (
-                    <div className="absolute -inset-1 rounded-full bg-[#e6ca85] opacity-20 animate-pulse pointer-events-none" />
-                  )}
-
-                  {/* Pin Core */}
-                  <div
-                    className={`px-2.5 py-1 rounded-full border shadow-2xl backdrop-blur-md flex items-center gap-1.5 transition-all duration-300 ${isSelected
-                        ? 'bg-gradient-to-r from-[#d4af37] to-[#c5a059] text-[#0a0a0c] border-white scale-110 shadow-[0_0_20px_rgba(197,160,89,0.8)]'
-                        : isHovered
-                          ? 'bg-[#0d0c12]/95 border-[#c5a059] text-[#e6ca85] scale-105 shadow-[0_0_15px_rgba(197,160,89,0.4)]'
-                          : 'bg-[#0a0a0e]/85 border-white/20 text-[#fbf8f3] hover:border-[#c5a059]'
-                      }`}
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-[#0a0a0c]' : 'bg-[#c5a059]'
-                        }`}
-                    />
-                    <span className="text-[10px] sm:text-xs font-bold font-serif tracking-wider uppercase whitespace-nowrap">
-                      {hotspot.brand}
-                    </span>
-                  </div>
-
-                  {/* Floating Tooltip On Hover */}
-                  {isHovered && !isSelected && (
-                    <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 pointer-events-none bg-[#0a0a0e]/95 border border-[#c5a059]/50 rounded-xl px-3 py-2 shadow-2xl backdrop-blur-xl whitespace-nowrap animate-fade-in flex flex-col items-center gap-0.5 z-40">
-                      <div className="text-[11px] font-bold text-[#fbf8f3] font-serif">{hotspot.name}</div>
-                      <div className="text-[9px] text-[#c5a059] uppercase tracking-widest font-sans flex items-center gap-1">
-                        <span>Level {hotspot.floorId}</span>
-                        <span>•</span>
-                        <span>{hotspot.badge}</span>
-                      </div>
-                      <div className="text-[8px] text-white/40 tracking-wider mt-0.5">Click to view store details</div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
+                Show All
+              </button>
+            )}
+          </div>
         )}
-      </div>
 
-      {/* Bottom Center Drag to Rotate & Bottom Right Zoom Controls */}
-      <div className="absolute bottom-4 left-0 right-0 z-20 px-6 flex items-center justify-between pointer-events-none">
-        <div className="w-24" /> {/* Spacer */}
+        {/* Loading Skeleton until primary architectural image finishes */}
+        {!imageLoaded && !imageFailed && (
+          <div className="absolute inset-0 z-10 bg-[#08080c] animate-pulse flex flex-col items-center justify-center gap-2">
+            <div className="w-8 h-8 rounded-full border-2 border-[#c5a059] border-t-transparent animate-spin" />
+            <span className="text-[11px] uppercase tracking-[0.25em] text-[#c5a059]">
+              Loading Aurelia Architecture...
+            </span>
+          </div>
+        )}
 
-        {/* Center: Drag to rotate hint */}
-        <div className="pointer-events-auto flex items-center gap-2 bg-[#0a0a0e]/85 backdrop-blur-md px-4 py-2 rounded-full border border-white/10 text-xs text-white/60">
-          <span className="text-sm">←</span>
-          <MousePointer2 className="h-3.5 w-3.5 text-[#c5a059]" />
-          <span className="text-[11px] font-sans font-medium tracking-wider">Drag to rotate</span>
-          <span className="text-sm">→</span>
+        {/* Zoom + Pan + 2.5D Perspective Stage */}
+        <div
+          ref={tiltRef}
+          className="w-full h-full flex items-center justify-center will-change-transform"
+        >
+          <div
+            ref={stageRef}
+            style={{
+              transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+              transformOrigin: 'center center',
+            }}
+            className="relative w-full max-w-[1360px] aspect-[16/9] shrink-0 will-change-transform"
+          >
+            {/* Main Architectural Image */}
+            {!imageFailed ? (
+              <img
+                src={mallImageUrl}
+                alt="Aurelia Luxury Shopping Mall Interactive Architecture"
+                onLoad={() => setImageLoaded(true)}
+                onError={() => {
+                  setImageFailed(true)
+                  setImageLoaded(true)
+                }}
+                className="w-full h-full object-cover rounded-xl pointer-events-none drop-shadow-[0_24px_60px_rgba(0,0,0,0.95)]"
+                draggable={false}
+              />
+            ) : (
+              <div className="w-full h-full rounded-xl bg-gradient-to-br from-[#14121b] to-[#08080c] border border-[#c5a059]/30 flex items-center justify-center text-xs text-white/60">
+                Architectural Blueprint Fallback Active
+              </div>
+            )}
+
+            {/* Synchronized SVG Floor Highlight & Architectural Grid Overlay (1024x576 viewBox) */}
+            <svg
+              viewBox="0 0 1024 576"
+              preserveAspectRatio="none"
+              className="absolute inset-0 w-full h-full pointer-events-none z-10"
+            >
+              {activeFloorSpec &&
+                activeFloorSpec.bandTopPct !== undefined &&
+                activeFloorSpec.bandHeightPct !== undefined && (
+                  <g>
+                    {/* Subtle dim mask above active floor */}
+                    <rect
+                      x={0}
+                      y={0}
+                      width={1024}
+                      height={(activeFloorSpec.bandTopPct / 100) * 576}
+                      fill="rgba(5, 5, 8, 0.58)"
+                    />
+                    {/* Subtle dim mask below active floor */}
+                    <rect
+                      x={0}
+                      y={((activeFloorSpec.bandTopPct + activeFloorSpec.bandHeightPct) / 100) * 576}
+                      width={1024}
+                      height={
+                        576 -
+                        ((activeFloorSpec.bandTopPct + activeFloorSpec.bandHeightPct) / 100) * 576
+                      }
+                      fill="rgba(5, 5, 8, 0.58)"
+                    />
+                    {/* Glowing Champagne Gold Floor Band */}
+                    <rect
+                      x={18}
+                      y={(activeFloorSpec.bandTopPct / 100) * 576}
+                      width={988}
+                      height={(activeFloorSpec.bandHeightPct / 100) * 576}
+                      rx={14}
+                      fill="rgba(212, 175, 55, 0.06)"
+                      stroke="#d4af37"
+                      strokeWidth={2}
+                      strokeOpacity={0.75}
+                    />
+                  </g>
+                )}
+            </svg>
+
+            {/* Quick Clickable Architectural Floor Pills (Left Edge of Image) */}
+            <div className="hidden sm:flex flex-col gap-1.5 absolute left-2.5 top-[14%] bottom-[14%] justify-between z-20 pointer-events-auto">
+              {MALL_FLOORS.filter((f) => !f.isBasement).map((fl) => {
+                const active = selectedFloor === fl.code
+                return (
+                  <button
+                    key={fl.code}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onSelectFloor?.(fl.code)
+                    }}
+                    className={`px-2.5 py-1 rounded-lg border text-left backdrop-blur-md transition-all cursor-pointer ${
+                      active
+                        ? 'bg-[#c5a059] text-[#0a0a0c] border-white shadow-[0_0_15px_rgba(197,160,89,0.65)] font-bold'
+                        : 'bg-[#0a0a0e]/80 text-[#fbf8f3]/80 border-white/15 hover:border-[#c5a059]/60'
+                    }`}
+                  >
+                    <div className="text-[10px] leading-tight font-semibold">{fl.label}</div>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Smart Store Markers (Collision Detection, Clustering, Leader Lines, Inverse Scaling) */}
+            <SmartStoreMarkers
+              hotspots={visibleHotspots}
+              selectedStoreId={selectedStore?.id || null}
+              hoveredHotspotId={hoveredHotspot?.id || null}
+              zoom={zoom}
+              onHoverHotspot={setHoveredHotspot}
+              onSelectHotspot={handleHotspotClick}
+              onClusterZoomIn={handleClusterZoomIn}
+            />
+          </div>
         </div>
 
-        {/* Right: Zoom controls */}
-        <div className="pointer-events-auto flex items-center gap-2 bg-[#0a0a0e]/85 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10">
-          <span className="text-[11px] text-white/50 uppercase tracking-wider font-semibold ml-1">Zoom</span>
+        {/* Bottom HUD Controls: Performance Mode, Drag Hint, Zoom, Reset, Fullscreen */}
+        <div className="absolute bottom-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          {/* Left: Low-Perf / Reduced-Motion Toggle */}
           <button
-            onClick={handleZoomOut}
-            className="w-6 h-6 rounded-full hover:bg-white/10 text-[#fbf8f3] flex items-center justify-center font-bold text-sm transition-colors"
-            title="Zoom Out"
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              setLowPerfMode((v) => !v)
+            }}
+            title="Toggle lightweight animation mode for lower-power devices"
+            className={`pointer-events-auto px-3 py-1.5 rounded-full border backdrop-blur-md text-[10px] font-sans uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer ${
+              lowPerfMode
+                ? 'bg-[#c5a059]/25 border-[#c5a059] text-[#e6ca85]'
+                : 'bg-[#0a0a0e]/85 border-white/10 text-white/60 hover:text-white'
+            }`}
           >
-            —
+            <Zap className="h-3 w-3 text-[#c5a059]" />
+            <span className="hidden sm:inline">{lowPerfMode ? 'Lite Mode On' : '2.5D Mode'}</span>
           </button>
-          <button
-            onClick={handleZoomIn}
-            className="w-6 h-6 rounded-full hover:bg-white/10 text-[#fbf8f3] flex items-center justify-center font-bold text-sm transition-colors"
-            title="Zoom In"
-          >
-            +
-          </button>
+
+          {/* Center: Drag & Zoom Hint */}
+          <div className="hidden md:flex items-center gap-2 bg-[#0a0a0e]/85 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/10 text-[11px] text-white/65">
+            <MousePointer2 className="h-3.5 w-3.5 text-[#c5a059]" />
+            <span>Drag to pan · Click gold beacons to explore</span>
+          </div>
+
+          {/* Right: Zoom, Reset, Fullscreen */}
+          <div className="pointer-events-auto flex items-center gap-1 bg-[#0a0a0e]/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/15 shadow-lg">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                handleZoomOut()
+              }}
+              aria-label="Zoom out"
+              title="Zoom Out"
+              className="w-7 h-7 rounded-full hover:bg-white/10 text-[#fbf8f3] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <ZoomOut className="h-3.5 w-3.5" />
+            </button>
+            <span className="text-[10px] font-mono text-[#e6ca85] px-1 min-w-[36px] text-center">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                handleZoomIn()
+              }}
+              aria-label="Zoom in"
+              title="Zoom In"
+              className="w-7 h-7 rounded-full hover:bg-white/10 text-[#fbf8f3] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+            </button>
+            <div className="w-[1px] h-4 bg-white/15 mx-0.5" />
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                handleReset()
+              }}
+              aria-label="Reset view"
+              title="Reset View"
+              className="w-7 h-7 rounded-full hover:bg-white/10 text-[#fbf8f3] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                toggleFullscreen()
+              }}
+              aria-label="Toggle fullscreen"
+              title="Toggle Fullscreen"
+              className="w-7 h-7 rounded-full hover:bg-white/10 text-[#fbf8f3] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </MallErrorBoundary>
   )
 }

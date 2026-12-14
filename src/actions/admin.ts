@@ -3,6 +3,23 @@
 import prisma from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
+import { normalizeFloorCode } from '@/data/mallCanonical'
+
+async function resolveValidFloorCode(rawFloor: string | null) {
+  const code = normalizeFloorCode(rawFloor)
+  const existing = await prisma.floor.findUnique({ where: { code } })
+  if (existing) return existing.code
+  const numberMap: Record<string, number> = { P2: -2, P1: -1, G: 0, '1': 1, '2': 2, '3': 3 }
+  const created = await prisma.floor.create({
+    data: {
+      code,
+      name: code === 'G' ? 'Ground Floor' : `Level ${code}`,
+      number: numberMap[code] ?? 0,
+      status: 'ACTIVE',
+    },
+  })
+  return created.code
+}
 
 export async function createStore(formData: FormData) {
   const session = await getSession()
@@ -14,11 +31,13 @@ export async function createStore(formData: FormData) {
     const existing = await prisma.store.findUnique({ where: { storeNumber } })
     if (existing) return { error: 'Store number already exists' }
 
+    const floorCode = await resolveValidFloorCode(formData.get('floor') as string)
+
     await prisma.store.create({
       data: {
         name: formData.get('name') as string,
         storeNumber,
-        floor: formData.get('floor') as string,
+        floor: floorCode,
         categoryId: formData.get('categoryId') as string,
         description: formData.get('description') as string,
         phone: formData.get('phone') as string,
@@ -99,12 +118,13 @@ export async function updateStore(formData: FormData) {
 
   try {
     const storeId = formData.get('storeId') as string
+    const floorCode = await resolveValidFloorCode(formData.get('floor') as string)
     await prisma.store.update({
       where: { id: storeId },
       data: {
         name: formData.get('name') as string,
         storeNumber: formData.get('storeNumber') as string,
-        floor: formData.get('floor') as string,
+        floor: floorCode,
         categoryId: formData.get('categoryId') as string,
         description: formData.get('description') as string,
         phone: formData.get('phone') as string,

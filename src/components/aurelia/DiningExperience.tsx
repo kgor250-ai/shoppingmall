@@ -216,7 +216,7 @@ export function DiningExperience({ onReserveTable }: DiningExperienceProps) {
                       <span>Reserve a Table</span>
                     </button>
                     <p className="text-center text-[10px] text-[#e8e2d8]/50 font-sans mt-2">
-                      Priority seating guaranteed for Black Member Gor Kishan
+                      Standard table reservations are complimentary (₹0)
                     </p>
                   </div>
                 </div>

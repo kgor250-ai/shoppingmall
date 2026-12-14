@@ -45,13 +45,13 @@ export function VipMembership({ onOpenWallet }: VipMembershipProps) {
     {
       name: 'BLACK',
       spend: 'Annual spend ₹20,00,000 – ₹75,00,000',
-      badge: 'Your Active Tier · Gor Kishan',
+      badge: 'Signature Patronage Tier',
       benefits: [
         'Dedicated 24/7 personal human concierge + AURA AI',
         'Full access to Black Member Lounge & Champagne Bar',
         'Guaranteed table reservations at 3 Michelin-star venues',
         'Complimentary private salon fitting suites',
-        'Earn 2.5 AURELIA Points per ₹100 spent (24,850 pts active)',
+        'Earn 2.5 AURELIA Points per ₹100 verified transaction',
         'Private chauffeur departure at P2 Porte-Cochère',
       ],
     },
@@ -143,18 +143,18 @@ export function VipMembership({ onOpenWallet }: VipMembershipProps) {
               <div className="flex items-end justify-between pt-2 border-t border-white/10">
                 <div>
                   <span className="text-[9px] uppercase tracking-widest text-[#e8e2d8]/50 block">
-                    CARDHOLDER
+                    MEMBERSHIP TIER
                   </span>
                   <span className="font-serif text-lg tracking-wider text-[#fbf8f3]">
-                    GOR KISHAN
+                    AURELIA {activeTier}
                   </span>
                 </div>
                 <div className="text-right">
                   <span className="text-[9px] uppercase tracking-widest text-[#c5a059] block">
-                    ACTIVE REWARDS
+                    ACCRUAL RATE
                   </span>
                   <span className="font-mono text-xs text-[#fbf8f3]">
-                    24,850 PTS
+                    {activeTier === 'SILVER' ? '1.0' : activeTier === 'GOLD' ? '1.5' : '2.5'} PTS / ₹100
                   </span>
                 </div>
               </div>
