@@ -67,54 +67,55 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           </div>
         </div>
 
-        {/* Nav */}
-        <nav className="flex-1 overflow-y-auto py-4 px-3 custom-dark-scrollbar overscroll-contain">
-          <p className="text-xs font-semibold text-emerald-400/60 uppercase tracking-widest px-2 mb-2">
-            Store Panel
-          </p>
-          <StoreNavLinks />
-        </nav>
+  {/* Nav */ }
+  <nav className="flex-1 overflow-y-auto py-4 px-3 custom-dark-scrollbar overscroll-contain">
+    <p className="text-xs font-semibold text-emerald-400/60 uppercase tracking-widest px-2 mb-2">
+      Store Panel
+    </p>
+    <StoreNavLinks />
+  </nav>
 
-        {/* Footer with Store Owner Info & Logout */}
-        <div
-          className="p-3 flex-shrink-0 mt-auto bg-black/40 backdrop-blur-md"
-          style={{ borderTop: '1px solid rgba(16, 185, 129, 0.15)' }}
-        >
-          <div className="px-3 py-2 mb-2 rounded-xl bg-stone-900/80 border border-white/5">
-            <div className="flex items-center gap-2.5">
-              <div className="h-7 w-7 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
-                <Layers className="h-3.5 w-3.5 text-emerald-300" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-medium text-stone-200 truncate">
-                  {session.name || 'Store Owner'}
-                </div>
-                <div className="text-[11px] text-stone-400 truncate">{session.email}</div>
-              </div>
-            </div>
-          </div>
-
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              className="flex items-center w-full px-3 py-2 text-xs font-medium rounded-xl hover:bg-rose-950/40 text-stone-400 hover:text-rose-300 border border-transparent hover:border-rose-900/40 transition-all gap-2.5 cursor-pointer"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Sign Out from Store</span>
-            </button>
-          </form>
+  {/* Footer with Store Owner Info & Logout */ }
+  <div
+    className="p-3 flex-shrink-0 mt-auto bg-black/40 backdrop-blur-md"
+    style={{ borderTop: '1px solid rgba(16, 185, 129, 0.15)' }}
+  >
+    <div className="px-3 py-2 mb-2 rounded-xl bg-stone-900/80 border border-white/5">
+      <div className="flex items-center gap-2.5">
+        <div className="h-7 w-7 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
+          <Layers className="h-3.5 w-3.5 text-emerald-300" />
         </div>
-      </aside>
+        <div className="min-w-0 flex-1">
+          <div className="text-xs font-medium text-stone-200 truncate">
+            {session.name || 'Store Owner'}
+          </div>
+          <div className="text-[11px] text-stone-400 truncate">{session.email}</div>
+        </div>
+      </div>
+    </div>
 
-      {/* ── Main Content Area ── */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0 bg-[#f9fafb] dark:bg-stone-950">
-        {/* Top Header */}
-        <header
-          className="h-16 flex items-center justify-between px-4 md:px-7 flex-shrink-0 z-10 bg-white/95 dark:bg-stone-900/90 backdrop-blur-md"
-          style={{
-            borderBottom: '1px solid rgba(226, 232, 240, 0.9)',
-            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.03)',
-          }}
+    <form action={logoutAction}>
+      <button
+        type="submit"
+              className="flex items-center w-full px-3 py-2 text-xs font-medium rounded-xl hover:bg-rose-950/40 text-stone-400 hover:text-rose-300 border border-transparent hover:border-rose-900/40 transition-all gap-2.5 cursor-pointer"
+      >
+        <LogOut className="h-3.5 w-3.5" />
+        <span>Sign Out from Store</span>
+      </button>
+    </form>
+  </div>
+      </aside >
+
+    {/* ── Main Content Area ── */ }
+    < div className = "flex-1 flex flex-col h-screen overflow-hidden min-w-0 bg-[#f9fafb] dark:bg-stone-950" >
+      {/* Top Header */ }
+      < header
+  className = "h-16 flex items-center justify-between px-4 md:px-7 flex-shrink-0 z-10 bg-white/95 dark:bg-stone-900/90 backdrop-blur-md"
+  style = {{
+    borderBottom: '1px solid rgba(226, 232, 240, 0.9)',
+      boxShadow: '0 2px 10px rgba(0, 0, 0, 0.03)',
+          }
+}
         >
           <div className="flex items-center gap-3.5">
             <StoreMobileMenu store={store} session={session} />
@@ -161,16 +162,16 @@ export default async function StoreLayout({ children }: { children: React.ReactN
               </a>
             </div>
           </div>
-        </header>
+        </header >
 
-        {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar overscroll-contain">
-          <div className="max-w-7xl mx-auto space-y-6">
-            <GlobalBackButton />
-            {children}
-          </div>
-        </main>
-      </div>
+  {/* Page content */ }
+  < main className = "flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar overscroll-contain" >
+    <div className="max-w-7xl mx-auto space-y-6">
+      <GlobalBackButton />
+      {children}
     </div>
+        </main >
+      </div >
+    </div >
   )
 }

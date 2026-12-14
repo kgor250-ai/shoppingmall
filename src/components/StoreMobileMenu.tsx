@@ -135,11 +135,10 @@ export function StoreMobileMenu({
                   <Link
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
-                      active
+                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${active
                         ? 'bg-gradient-to-r from-emerald-500/30 to-emerald-500/10 text-[#fae8c8] font-bold border-l-3 border-[#d4af37] shadow-sm'
                         : 'text-stone-300 hover:text-white hover:bg-white/5'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <Icon className={`h-4 w-4 ${active ? 'text-[#d4af37]' : 'text-emerald-400'}`} />

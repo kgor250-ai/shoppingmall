@@ -14,27 +14,18 @@ function resolveDatabaseUrl(): string {
 
   if (isServerless) {
     const tmpDbPath = '/tmp/dev.db'
-    if (!fs.existsSync(tmpDbPath)) {
-      const candidates = [
-        path.join(process.cwd(), 'prisma', 'dev.db'),
-        path.join(process.cwd(), 'dev.db'),
-        path.resolve('./prisma/dev.db'),
-        path.resolve(__dirname, '..', '..', 'prisma', 'dev.db'),
-      ]
-
-      for (const src of candidates) {
-        try {
-          if (fs.existsSync(src)) {
-            fs.copyFileSync(src, tmpDbPath)
-            break
-          }
-        } catch {
-          // Try next candidate
+    if (!fs.existsSync(/*turbopackIgnore: true*/ tmpDbPath)) {
+      const sourceDb = path.join(/*turbopackIgnore: true*/ process.cwd(), 'prisma', 'dev.db')
+      try {
+        if (fs.existsSync(/*turbopackIgnore: true*/ sourceDb)) {
+          fs.copyFileSync(/*turbopackIgnore: true*/ sourceDb, /*turbopackIgnore: true*/ tmpDbPath)
         }
+      } catch {
+        // Ignore copy failure on read-only paths
       }
     }
 
-    if (fs.existsSync(tmpDbPath)) {
+    if (fs.existsSync(/*turbopackIgnore: true*/ tmpDbPath)) {
       const tmpUrl = `file:${tmpDbPath}`
       process.env.DATABASE_URL = tmpUrl
       return tmpUrl
