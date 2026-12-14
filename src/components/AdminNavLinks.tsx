@@ -13,10 +13,12 @@ import {
   AlertCircle,
   FileBarChart,
   Image as ImageIcon,
+  Activity,
 } from 'lucide-react'
 
 export const adminNavItems = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
+  { name: 'Customer Activity Logs', href: '/admin/user-logins', icon: Activity },
   { name: 'Stores', href: '/admin/stores', icon: Store },
   { name: 'Store Owners', href: '/admin/owners', icon: Users },
   { name: 'Employees', href: '/admin/employees', icon: Users },

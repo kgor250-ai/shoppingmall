@@ -3,7 +3,18 @@
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { AureliaMonogram } from './AureliaMonogram'
-import { Search, MapPin, Sparkles, Shield, Compass, ShoppingBag } from 'lucide-react'
+import {
+  Search,
+  MapPin,
+  Sparkles,
+  Shield,
+  Compass,
+  ShoppingBag,
+  LogIn,
+  LogOut,
+  Crown,
+  Store,
+} from 'lucide-react'
 import { useCart } from '@/context/CartContext'
 
 interface AureliaHeaderProps {
@@ -11,6 +22,14 @@ interface AureliaHeaderProps {
   onOpenProfile: () => void
   onOpenSearch: () => void
   currentSection?: string
+}
+
+interface AuthSessionSummary {
+  userId?: string
+  name: string
+  role: 'ADMIN' | 'STORE_OWNER' | 'CUSTOMER'
+  dashboardUrl: string
+  store?: { name: string } | null
 }
 
 const sectionTitles: Record<string, { label: string; parent?: string }> = {
@@ -36,7 +55,7 @@ const sectionLocations: Record<string, string> = {
   dining: 'Level 3 · Promenade Dining',
   experiences: 'Level 4 · Entertainment & IMAX',
   offers: 'VIP Lounge · Exclusive Privileges',
-  map: 'All Levels · 3D Interactive Map',
+  map: 'All Levels · 2.5D Interactive Map',
   parking: 'Basement · Smart Valet & Bays',
   vip: 'Private Suites · Inner Circle',
 }
@@ -50,8 +69,29 @@ export function AureliaHeader({
   const { totalCount, setIsCartOpen } = useCart()
   const [scrolled, setScrolled] = useState(false)
   const [internalSection, setInternalSection] = useState('hero')
+  const [currentUser, setCurrentUser] = useState<AuthSessionSummary | null>(null)
 
   const activeSection = propSection || internalSection
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/account')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.authenticated || !data.user) return
+        const role = (data.user.role || 'CUSTOMER') as AuthSessionSummary['role']
+        setCurrentUser({
+          userId: data.user.id,
+          name: data.user.name || data.user.email,
+          role,
+          dashboardUrl: role === 'ADMIN' ? '/admin' : role === 'STORE_OWNER' ? '/store' : '/account',
+        })
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     let raf: number | null = null
@@ -78,7 +118,6 @@ export function AureliaHeader({
       const scrollY = window.scrollY
       setScrolled(scrollY > 40)
 
-      // Find section currently in viewport
       const scrollPosition = scrollY + 160
       let current = 'hero'
 
@@ -136,7 +175,7 @@ export function AureliaHeader({
           <AureliaMonogram className="h-8 w-8" withText={true} />
         </Link>
 
-        {/* Center: Luxury Editorial Navigation with Route-Aware Active States */}
+        {/* Center: Luxury Editorial Navigation with Dedicated Bookmarkable Routes */}
         <nav
           aria-label="Main shopping mall navigation"
           className="hidden lg:flex items-center gap-5 xl:gap-7 text-[11px] xl:text-[12px] uppercase font-sans tracking-[0.18em] xl:tracking-[0.22em] font-medium"
@@ -188,9 +227,8 @@ export function AureliaHeader({
           })}
         </nav>
 
-        {/* Right: Actions, Profile & Concierge Trigger */}
+        {/* Right: Actions, Auth & Concierge Trigger */}
         <div className="flex items-center gap-2.5 sm:gap-3 md:gap-4">
-          {/* Search Trigger */}
           <button
             onClick={onOpenSearch}
             className="p-2 text-[#e8e2d8]/80 hover:text-[#c5a059] hover:bg-white/5 rounded-full transition-all duration-300 cursor-pointer"
@@ -200,7 +238,6 @@ export function AureliaHeader({
             <Search className="h-4 w-4 stroke-[1.5]" />
           </button>
 
-          {/* Shopping Bag / Cart Trigger with Live Counter Badge */}
           <button
             onClick={() => setIsCartOpen(true)}
             className="relative p-2 text-[#e8e2d8]/80 hover:text-[#c5a059] hover:bg-white/5 rounded-full transition-all duration-300 cursor-pointer"
@@ -215,26 +252,22 @@ export function AureliaHeader({
             )}
           </button>
 
-          {/* Dynamic Current Page & Location Indicator */}
           <a
             href="#map"
             onClick={() => setInternalSection('map')}
             className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#c5a059]/30 bg-white/5 text-[11px] font-sans tracking-wider text-[#e8e2d8]/85 hover:border-[#c5a059]/60 hover:text-[#c5a059] transition-all duration-300"
-            title="Current location · Click to view on 3D Mall Map"
+            title="Current location · Click to view on Mall Map"
           >
             <MapPin className="h-3 w-3 text-[#c5a059] animate-pulse flex-shrink-0" />
-            <nav aria-label="Current location breadcrumb" className="flex items-center gap-1">
-              <span className="text-[#c5a059] font-medium">
-                {sectionTitles[activeSection]?.parent
-                  ? `${sectionTitles[activeSection].parent} → ${sectionTitles[activeSection].label}`
-                  : 'Home'}
-              </span>
-              <span className="text-white/30 hidden 2xl:inline">·</span>
-              <span className="font-light text-[#e8e2d8]/75 hidden 2xl:inline">{activeLocation}</span>
-            </nav>
+            <span className="text-[#c5a059] font-medium">
+              {sectionTitles[activeSection]?.parent
+                ? `${sectionTitles[activeSection].parent} → ${sectionTitles[activeSection].label}`
+                : 'Home'}
+            </span>
+            <span className="text-white/30">·</span>
+            <span className="text-[#e8e2d8]/65">{activeLocation.split(' · ')[0]}</span>
           </a>
 
-          {/* AI Concierge Trigger */}
           <button
             onClick={onOpenConcierge}
             className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#c5a059]/20 via-[#e6ca85]/15 to-[#c5a059]/20 border border-[#c5a059]/40 hover:border-[#c5a059] text-[11px] font-sans uppercase tracking-[0.2em] text-[#fbf8f3] font-semibold shadow-lg hover:shadow-[#c5a059]/20 transition-all duration-500 group cursor-pointer"
@@ -247,27 +280,57 @@ export function AureliaHeader({
             <span className="hidden sm:inline">Concierge AURA</span>
           </button>
 
-          {/* Profile Button */}
-          <button
-            onClick={onOpenProfile}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:border-[#c5a059]/40 transition-all duration-300 text-left cursor-pointer"
-            aria-label="Open VIP Profile"
-          >
-            <div className="h-6 w-6 rounded-full bg-gradient-to-tr from-[#1a1512] to-[#c5a059]/50 flex items-center justify-center border border-[#c5a059]/40 text-[10px] font-serif text-[#fbf8f3]">
-              A
-            </div>
-            <div className="hidden sm:flex flex-col">
-              <span className="text-[11px] font-medium leading-none text-[#fbf8f3]">Account</span>
-              <span className="text-[8px] tracking-widest text-[#c5a059] uppercase mt-0.5">Member Suite</span>
-            </div>
-          </button>
+          {!currentUser ? (
+            <Link
+              href="/login"
+              className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full bg-gradient-to-r from-[#fae8c8] via-[#d4af37] to-[#9b7324] text-stone-950 font-bold text-xs tracking-wider uppercase hover:brightness-110 active:scale-95 transition-all shadow-md shadow-[#d4af37]/25 cursor-pointer"
+              title="Sign in to Member, Store Owner, or Admin Portal"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span>Sign In</span>
+            </Link>
+          ) : (
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {currentUser.role === 'CUSTOMER' ? (
+                <button
+                  onClick={onOpenProfile}
+                  className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/50 text-[#fae8c8] hover:bg-[#d4af37]/30 transition-all text-xs font-semibold shadow-sm cursor-pointer"
+                  title="Open Account Ledger"
+                >
+                  <Crown className="h-3.5 w-3.5 text-[#d4af37]" />
+                  <span className="hidden sm:inline">{currentUser.name}</span>
+                </button>
+              ) : (
+                <Link
+                  href={currentUser.dashboardUrl}
+                  className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-emerald-950/70 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/80 hover:text-white transition-all text-xs font-semibold shadow-sm cursor-pointer"
+                >
+                  {currentUser.role === 'ADMIN' ? (
+                    <Shield className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Store className="h-3.5 w-3.5 text-emerald-400" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {currentUser.role === 'ADMIN' ? 'Admin' : 'Store POS'}
+                  </span>
+                </Link>
+              )}
 
-          {/* Staff / Management Gateway Discrete Link */}
+              <a
+                href="/api/auth/logout"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-rose-950/40 border border-rose-500/30 text-rose-300 hover:bg-rose-900/60 hover:text-white transition-all text-xs cursor-pointer shadow-sm"
+                title="Log out"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden md:inline text-[11px] font-medium">Logout</span>
+              </a>
+            </div>
+          )}
+
           <Link
-            href="/admin"
-            className="p-1.5 text-white/30 hover:text-[#c5a059] transition-colors rounded-full"
-            title="Management / Staff Portal"
-            aria-label="Staff and Admin Portal"
+            href="/account"
+            className="p-1.5 text-white/40 hover:text-[#c5a059] transition-colors rounded-full"
+            title="Account & Receipts"
           >
             <Shield className="h-3.5 w-3.5" />
           </Link>

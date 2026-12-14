@@ -2,45 +2,66 @@ import { PrismaClient } from '@prisma/client'
 import fs from 'node:fs'
 import path from 'node:path'
 
-// Ensure DATABASE_URL is defined in all environments, and use writable /tmp copy on Vercel serverless
-function configureSqliteDatabaseUrl() {
-  if (process.env.VERCEL && (!process.env.DATABASE_URL || process.env.DATABASE_URL.startsWith('file:'))) {
-    const tmpDbPath = '/tmp/aurelia-dev.db'
+function resolveDatabaseUrl(): string {
+  // Respect non-file external URLs (e.g., PostgreSQL / Neon / Supabase) if configured in env
+  const envUrl = process.env.DATABASE_URL
+  if (envUrl && !envUrl.startsWith('file:')) {
+    return envUrl
+  }
+
+  // On Vercel / AWS Lambda, copy bundled read-only prisma/dev.db to writable /tmp/dev.db
+  const isServerless = Boolean(process.env.VERCEL) || Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME)
+
+  if (isServerless) {
+    const tmpDbPath = '/tmp/dev.db'
     if (!fs.existsSync(tmpDbPath)) {
       const candidates = [
         path.join(process.cwd(), 'prisma', 'dev.db'),
         path.join(process.cwd(), 'dev.db'),
+        path.resolve('./prisma/dev.db'),
+        path.resolve(__dirname, '..', '..', 'prisma', 'dev.db'),
       ]
-      const sourceDb = candidates.find((p) => fs.existsSync(p))
-      if (sourceDb) {
+
+      for (const src of candidates) {
         try {
-          fs.copyFileSync(sourceDb, tmpDbPath)
+          if (fs.existsSync(src)) {
+            fs.copyFileSync(src, tmpDbPath)
+            break
+          }
         } catch {
-          // Fall back cleanly if read-only destination fails
+          // Try next candidate
         }
       }
     }
+
     if (fs.existsSync(tmpDbPath)) {
-      process.env.DATABASE_URL = `file:${tmpDbPath}`
-      return
+      const tmpUrl = `file:${tmpDbPath}`
+      process.env.DATABASE_URL = tmpUrl
+      return tmpUrl
     }
   }
 
   if (!process.env.DATABASE_URL) {
-    process.env.DATABASE_URL = 'file:./dev.db'
+    const localDbPath = path.join(process.cwd(), 'prisma', 'dev.db')
+    const localUrl = `file:${localDbPath}`
+    process.env.DATABASE_URL = localUrl
+    return localUrl
   }
+
+  return process.env.DATABASE_URL
 }
 
-configureSqliteDatabaseUrl()
+const resolvedUrl = resolveDatabaseUrl()
 
 const prismaClientSingleton = () => {
-  try {
-    return new PrismaClient({
-      log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
-    })
-  } catch {
-    return new PrismaClient()
-  }
+  return new PrismaClient({
+    log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
+    datasources: {
+      db: {
+        url: resolvedUrl,
+      },
+    },
+  })
 }
 
 declare global {
