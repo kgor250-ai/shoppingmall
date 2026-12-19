@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { loginAction, registerCustomerAction } from '@/actions/auth'
 import { Button } from '@/components/ui/button'
@@ -82,9 +82,26 @@ export default function LoginPage() {
   const [emailValue, setEmailValue] = useState('')
   const [phoneValue, setPhoneValue] = useState('')
   const [passwordValue, setPasswordValue] = useState('')
+  const [confirmPasswordValue, setConfirmPasswordValue] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [clientError, setClientError] = useState<string | null>(null)
   const [fillNotice, setFillNotice] = useState<string | null>(null)
+
+  useEffect(() => {
+    const mode = new URLSearchParams(window.location.search).get('mode')?.toLowerCase()
+    if (mode !== 'signup' && mode !== 'register') return
+    const raf = requestAnimationFrame(() => setIsRegisterMode(true))
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
+  const switchMode = (register: boolean) => {
+    if (isPending || register === isRegisterMode) return
+    setIsRegisterMode(register)
+    setClientError(null)
+    setFillNotice(null)
+    setConfirmPasswordValue('')
+  }
 
   const isPending = loginPending || registerPending
 
@@ -109,9 +126,19 @@ export default function LoginPage() {
 
     if (isRegisterMode) {
       const name = nameValue.trim()
-      if (!name) {
+      if (!name || name.length < 2) {
         e.preventDefault()
-        setClientError('Please enter your full name.')
+        setClientError('Please enter your full name (at least 2 characters).')
+        return
+      }
+      if (password.length < 6) {
+        e.preventDefault()
+        setClientError('Password must be at least 6 characters long.')
+        return
+      }
+      if (password !== confirmPasswordValue.trim()) {
+        e.preventDefault()
+        setClientError('Passwords do not match. Please re-enter them.')
         return
       }
     }
@@ -200,9 +227,45 @@ export default function LoginPage() {
             </h2>
             <p className="text-stone-400 text-xs mt-0.5">
               {isRegisterMode
-                ? 'Join Aurelia VIP Club & claim exclusive rewards'
+                ? 'First time here? Sign up for your Aurelia VIP account'
                 : 'Enter your credentials to continue'}
             </p>
+          </div>
+
+          {/* Visible Sign In / Sign Up Switcher Tabs */}
+          <div
+            role="tablist"
+            aria-label="Account access mode"
+            className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-black/50 p-1 border border-white/10"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isRegisterMode}
+              disabled={isPending}
+              onClick={() => switchMode(false)}
+              className={`h-9 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer disabled:cursor-not-allowed ${
+                !isRegisterMode
+                  ? 'bg-gradient-to-r from-[#f7dca1] via-[#d4af37] to-[#b38728] text-stone-950 shadow-sm'
+                  : 'text-stone-400 hover:text-[#fae8c8]'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isRegisterMode}
+              disabled={isPending}
+              onClick={() => switchMode(true)}
+              className={`h-9 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer disabled:cursor-not-allowed ${
+                isRegisterMode
+                  ? 'bg-gradient-to-r from-[#f7dca1] via-[#d4af37] to-[#b38728] text-stone-950 shadow-sm'
+                  : 'text-stone-400 hover:text-[#fae8c8]'
+              }`}
+            >
+              Sign Up
+            </button>
           </div>
 
           {/* Welcome Bonus Notice in Register Mode */}
@@ -329,6 +392,41 @@ export default function LoginPage() {
               </div>
             </div>
 
+            {/* Confirm Password (Only in Register mode) */}
+            {isRegisterMode && (
+              <div className="space-y-1">
+                <Label htmlFor="confirmPassword" className="text-stone-300 text-xs font-medium flex items-center gap-1.5">
+                  <Lock className="h-3.5 w-3.5 text-[#d4af37]" />
+                  <span>Confirm Password</span>
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    placeholder="Re-enter your password"
+                    required
+                    disabled={isPending}
+                    value={confirmPasswordValue}
+                    onChange={(e) => {
+                      setConfirmPasswordValue(e.target.value)
+                      if (clientError) setClientError(null)
+                    }}
+                    className="h-10 pr-10 bg-black/50 border-white/10 text-white placeholder:text-stone-500 rounded-xl focus:border-[#d4af37] text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-400 hover:text-[#e6ca85] transition-colors cursor-pointer"
+                    tabIndex={-1}
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  >
+                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Notice / Feedback */}
             {fillNotice && !activeError && (
               <div
@@ -372,7 +470,7 @@ export default function LoginPage() {
               ) : (
                 <>
                   <span>
-                    {isRegisterMode ? 'Create Account & Claim 500 Pts' : 'Sign In →'}
+                    {isRegisterMode ? 'Create Account & Claim 500 Pts' : 'Sign In'}
                   </span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </>
@@ -383,11 +481,7 @@ export default function LoginPage() {
             <div className="text-center pt-2">
               <button
                 type="button"
-                onClick={() => {
-                  setIsRegisterMode(!isRegisterMode)
-                  setClientError(null)
-                  setFillNotice(null)
-                }}
+                onClick={() => switchMode(!isRegisterMode)}
                 className="text-xs text-[#d4af37] hover:text-[#fae8c8] font-medium transition-colors cursor-pointer"
               >
                 {isRegisterMode

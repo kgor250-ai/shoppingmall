@@ -169,9 +169,11 @@ export async function loginAction(prevState: unknown, formData: FormData) {
 export async function registerCustomerAction(prevState: unknown, formData: FormData) {
   try {
     const name = (formData.get('name') as string)?.trim()
-    let email = (formData.get('email') as string)?.trim().toLowerCase()
+    const email = (formData.get('email') as string)?.trim().toLowerCase()
     const phone = (formData.get('phone') as string)?.trim()
     const password = (formData.get('password') as string)?.trim()
+    const confirmPasswordRaw = formData.get('confirmPassword')
+    const confirmPassword = typeof confirmPasswordRaw === 'string' ? confirmPasswordRaw.trim() : null
 
     if (!name || name.length < 2) {
       return { error: 'Please enter your full name (at least 2 characters).' }
@@ -183,6 +185,10 @@ export async function registerCustomerAction(prevState: unknown, formData: FormD
 
     if (!password || password.length < 6) {
       return { error: 'Password must be at least 6 characters long.' }
+    }
+
+    if (confirmPassword !== null && password !== confirmPassword) {
+      return { error: 'Passwords do not match. Please re-enter them.' }
     }
 
     // Check if user already exists

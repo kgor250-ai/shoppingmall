@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, ArrowRight, Layers, MapPin, Clock } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MapPin, Clock } from 'lucide-react'
 import { AureliaTopNav } from '@/components/aurelia/AureliaTopNav'
+import { Floor3DWalkHero } from '@/components/aurelia/Floor3DWalkHero'
 import {
   MALL_FLOORS,
   buildCanonicalArchitecturalStores,
@@ -23,7 +24,8 @@ export default async function FloorDetailPage({
   const floorSpec = MALL_FLOORS.find((f) => f.code === code)
   if (!floorSpec) notFound()
 
-  const canonicalStores = buildCanonicalArchitecturalStores().filter((s) => s.floorId === code)
+  const allCanonicalStores = buildCanonicalArchitecturalStores()
+  const canonicalStores = allCanonicalStores.filter((s) => s.floorId === code)
   const dbStores = await prisma.store.findMany({
     where: { floor: code, status: 'ACTIVE' },
     include: { category: true },
@@ -63,27 +65,16 @@ export default async function FloorDetailPage({
           </div>
         </div>
 
-        {/* Architectural Floor Hero */}
-        <div className="relative rounded-3xl overflow-hidden border border-white/15 bg-[#0c0b10]">
-          <div className="relative h-64 sm:h-80 w-full">
-            <img
-              src={floorBanner.image}
-              alt={floorSpec.label}
-              className="w-full h-full object-cover opacity-75"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#070709] via-[#070709]/45 to-transparent" />
-            <div className="absolute bottom-6 left-6 right-6">
-              <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.26em] text-[#c5a059] mb-2">
-                <Layers className="h-3.5 w-3.5" />
-                <span>{floorSpec.isBasement ? 'Subterranean Deck' : 'Circular Atrium Level'}</span>
-              </div>
-              <h1 className="font-serif text-3xl sm:text-5xl font-light text-[#fbf8f3]">
-                {floorSpec.label}
-              </h1>
-              <p className="text-sm text-[#e8e2d8]/75 mt-1">{floorSpec.subtitle}</p>
-            </div>
-          </div>
-        </div>
+        {/* Interactive First-Person 3D Floor Explorer & Architectural Banner */}
+        <Floor3DWalkHero
+          key={code}
+          initialFloorId={code}
+          bannerImage={floorBanner.image}
+          floorLabel={floorSpec.label}
+          floorSubtitle={floorSpec.subtitle}
+          isBasement={floorSpec.isBasement}
+          initialStores={allCanonicalStores}
+        />
 
         {/* Architectural & Fictional Maisons on this Floor */}
         <section className="space-y-4">

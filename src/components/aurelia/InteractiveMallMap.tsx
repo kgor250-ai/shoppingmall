@@ -26,12 +26,14 @@ import {
 import {
   DbProductItem,
   MALL_FLOORS,
+  MallFloorCode,
   STORE_ID_ALIASES,
   buildCanonicalArchitecturalStores,
   normalizeFloorCode,
 } from '@/data/mallCanonical'
 import { ManagedAssetRecord } from '@/lib/assets'
 import { RealisticMallArchitecturalView } from './RealisticMallArchitecturalView'
+import { FirstPersonMallExplorer } from './FirstPersonMallExplorer'
 import { BrandLogoBadge } from './BrandLogoBadge'
 import { allStores } from '@/data/stores'
 
@@ -41,6 +43,7 @@ export interface InteractiveMallMapProps {
 
 export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapProps) {
   const [selectedFloor, setSelectedFloor] = useState<string>('ALL')
+  const [viewMode, setViewMode] = useState<'cutaway' | '3d-walk'>('cutaway')
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [enteredStore, setEnteredStore] = useState<Store3DData | null>(null)
@@ -111,6 +114,13 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
   const handleSelectFloorChange = (nextFloor: string) => {
     setSelectedFloor(nextFloor)
     setEnteredStore(null)
+    // Automatically open First-Person 3D Eye View whenever a specific floor is opened,
+    // and show the full architectural cutaway when returning to All Levels.
+    if (nextFloor === 'ALL') {
+      setViewMode('cutaway')
+    } else {
+      setViewMode('3d-walk')
+    }
     const nextList = combinedStores.filter((s) => {
       const matchFloor = nextFloor === 'ALL' || s.floorId === nextFloor
       const matchSearch =
@@ -127,14 +137,20 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
     }
   }
 
+  const handleToggleViewMode = (mode: 'cutaway' | '3d-walk') => {
+    if (mode === '3d-walk' && selectedFloor === 'ALL') {
+      const targetFloor = activeDetailStore?.floorId || '1'
+      setSelectedFloor(targetFloor)
+    }
+    setEnteredStore(null)
+    setViewMode(mode)
+  }
+
   const handleSelectStoreFromSidebar = (store: Store3DData) => {
     setSelectedStore(store)
-    // If user picks a basement store while on upper view, switch to that basement deck cleanly
-    if (
-      (store.floorId === 'P1' || store.floorId === 'P2') &&
-      selectedFloor !== store.floorId
-    ) {
+    if (selectedFloor !== 'ALL' && selectedFloor !== store.floorId) {
       setSelectedFloor(store.floorId)
+      setEnteredStore(null)
     }
   }
 
@@ -346,25 +362,67 @@ export function InteractiveMallMap({ onSelectStoreDetails }: InteractiveMallMapP
                   )
                 })}
               </div>
+
+              {/* View Mode Switcher: 2.5D Cutaway vs. First-Person 3D Eye View */}
+              <div className="flex items-center gap-1 bg-black/50 p-1 rounded-xl border border-white/10 shrink-0 ml-1">
+                <button
+                  type="button"
+                  onClick={() => handleToggleViewMode('cutaway')}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                    viewMode === 'cutaway'
+                      ? 'bg-white/15 text-[#f3e5ab] border border-[#c5a059]/40'
+                      : 'text-white/55 hover:text-white'
+                  }`}
+                >
+                  Cutaway
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleViewMode('3d-walk')}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                    viewMode === '3d-walk'
+                      ? 'bg-gradient-to-r from-[#d4af37] to-[#c5a059] text-black font-bold shadow'
+                      : 'text-[#e6ca85] hover:bg-[#c5a059]/15'
+                  }`}
+                >
+                  3D Walk
+                </button>
+              </div>
             </div>
 
             <div className="bg-[#060609]/90 rounded-2xl shadow-2xl border border-white/10 h-[540px] sm:h-[620px] xl:h-[680px] relative overflow-hidden flex flex-col backdrop-blur-md">
               <div className="flex-1 w-full h-full relative">
-                <RealisticMallArchitecturalView
-                  selectedFloor={selectedFloor}
-                  onSelectFloor={handleSelectFloorChange}
-                  selectedCategory={selectedCategory}
-                  onClearCategory={() => setSelectedCategory(null)}
-                  selectedStore={activeDetailStore}
-                  onSelectStore={(store) => setSelectedStore(store)}
-                  combinedStores={combinedStores}
-                  dbProducts={dbProducts}
-                  dbAssets={dbAssets}
-                  onOpenStoreModal={handleOpenStoreModal}
-                  onEnterStore={handleEnterShop}
-                  enteredStore={enteredStore}
-                  onExitStore={handleExitShop}
-                />
+                {viewMode === '3d-walk' && selectedFloor !== 'ALL' ? (
+                  <FirstPersonMallExplorer
+                    floorId={selectedFloor as MallFloorCode}
+                    onSelectFloor={(fl) => handleSelectFloorChange(fl)}
+                    stores={combinedStores}
+                    selectedStore={activeDetailStore}
+                    onSelectStore={(store) => setSelectedStore(store)}
+                    enteredStore={enteredStore}
+                    onEnterStore={(store) => setEnteredStore(store)}
+                    dbProducts={dbProducts}
+                    dbAssets={dbAssets}
+                    onBackToCutaway={() => handleToggleViewMode('cutaway')}
+                    cutawayLabel="Cutaway View"
+                  />
+                ) : (
+                  <RealisticMallArchitecturalView
+                    selectedFloor={selectedFloor}
+                    onSelectFloor={handleSelectFloorChange}
+                    selectedCategory={selectedCategory}
+                    onClearCategory={() => setSelectedCategory(null)}
+                    selectedStore={activeDetailStore}
+                    onSelectStore={(store) => setSelectedStore(store)}
+                    combinedStores={combinedStores}
+                    dbProducts={dbProducts}
+                    dbAssets={dbAssets}
+                    onOpenStoreModal={handleOpenStoreModal}
+                    onEnterStore={handleEnterShop}
+                    enteredStore={enteredStore}
+                    onExitStore={handleExitShop}
+                  />
+                )}
               </div>
             </div>
           </div>
